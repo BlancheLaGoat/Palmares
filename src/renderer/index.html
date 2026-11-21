@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; img-src 'self' https: data:; style-src 'self'; script-src 'self'" />
+  <title>Palmarès</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">🏆</span>
+      <span class="name">Palmarès</span>
+    </div>
+    <div class="profiles" id="profiles"></div>
+    <div class="actions">
+      <span class="last-sync" id="lastSync"></span>
+      <button id="btnSync" class="btn primary" title="Met à jour les jeux joués depuis la dernière fois">⟳ Synchroniser</button>
+      <button id="btnFull" class="btn" title="Revérifie tous les jeux (plus long)">Tout revérifier</button>
+      <button id="btnSettings" class="btn icon" title="Réglages">⚙</button>
+    </div>
+  </header>
+
+  <div class="progress hidden" id="progress"></div>
+
+  <section class="stats" id="stats"></section>
+
+  <section class="filters">
+    <input id="q" type="search" placeholder="Rechercher un jeu…" />
+    <div class="seg" id="fSource">
+      <button data-v="all" class="on">Tout</button>
+      <button data-v="steam">Steam</button>
+      <button data-v="ra">RetroAchievements</button>
+    </div>
+    <select id="fStatus">
+      <option value="started">Avec au moins 1 succès</option>
+      <option value="progress">En cours</option>
+      <option value="perfect">100 % / Maîtrisés</option>
+      <option value="none">Aucun succès débloqué</option>
+      <option value="all">Tous les jeux avec succès</option>
+      <option value="diag">⚠ Diagnostic : jeux Steam sans succès récupérés</option>
+    </select>
+    <select id="fPlatform"><option value="all">Toutes les plateformes</option></select>
+    <select id="fSort">
+      <option value="recent">Activité récente</option>
+      <option value="progress">Progression</option>
+      <option value="unlocked">Succès débloqués</option>
+      <option value="total">Nombre de succès</option>
+      <option value="name">Nom</option>
+    </select>
+    <span class="count" id="count"></span>
+  </section>
+
+  <main id="grid" class="grid"></main>
+  <div id="empty" class="empty hidden"></div>
+
+  <!-- Détail d'un jeu -->
+  <div id="drawer" class="drawer hidden">
+    <div class="drawer-backdrop" data-close></div>
+    <aside class="drawer-panel">
+      <button class="close" data-close>✕</button>
+      <div id="drawerHead"></div>
+      <div class="seg small" id="dFilter">
+        <button data-v="all" class="on">Tous</button>
+        <button data-v="done">Débloqués</button>
+        <button data-v="locked">Verrouillés</button>
+      </div>
+      <div id="drawerList" class="ach-list"></div>
+    </aside>
+  </div>
+
+  <!-- Réglages -->
+  <div id="settings" class="modal hidden">
+    <div class="modal-card">
+      <h2>Réglages</h2>
+      <fieldset>
+        <legend><span class="tag steam">Steam</span></legend>
+        <label>Clé API Web Steam
+          <input id="sKey" type="password" autocomplete="off" />
+        </label>
+        <p class="hint">À récupérer sur <a href="https://steamcommunity.com/dev/apikey" target="_blank">steamcommunity.com/dev/apikey</a> (mets « localhost » comme domaine).</p>
+        <label>Ton profil Steam
+          <input id="sId" type="text" placeholder="SteamID64, lien de profil ou pseudo personnalisé" />
+        </label>
+        <p class="hint">Dans Steam → Profil → Modifier → Confidentialité, mets <b>Détails des jeux</b> en <b>Public</b>.</p>
+        <label>Jeux manquants à ajouter (un par ligne)
+          <textarea id="sExtra" rows="5" placeholder="100 Funny Cats&#10;https://store.steampowered.com/app/1234567/...&#10;1234567"></textarea>
+        </label>
+        <p class="hint">Steam oublie parfois des jeux dans sa liste. Mets ici leur nom, leur lien du magasin ou leur appid.</p>
+      </fieldset>
+      <fieldset>
+        <legend><span class="tag ra">RetroAchievements</span></legend>
+        <label>Nom d'utilisateur
+          <input id="rUser" type="text" />
+        </label>
+        <label>Clé API Web
+          <input id="rKey" type="password" autocomplete="off" />
+        </label>
+        <p class="hint">Dans <a href="https://retroachievements.org/settings" target="_blank">retroachievements.org/settings</a>, rubrique « Clé API Web ».</p>
+      </fieldset>
+      <p class="error hidden" id="sErr"></p>
+      <div class="modal-actions">
+        <button class="btn" id="sCancel">Annuler</button>
+        <button class="btn primary" id="sSave">Enregistrer et synchroniser</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
