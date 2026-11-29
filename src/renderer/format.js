@@ -17,7 +17,23 @@
     return fmtPct(unlocked < total ? Math.min(p, 99) : 100, 0);
   };
 
-  const lib = { fmt, fmtPct, ptsUnit, fmtPts, fmtProgress };
+  // Durée en secondes -> « 34 min », « 2 h 05 », « 3 h » ; '' si vide (jamais « 0 min »)
+  const fmtDuration = (seconds) => {
+    const s = Number(seconds) || 0;
+    if (s <= 0) return '';
+    const min = Math.max(1, Math.round(s / 60));
+    if (min < 60) return `${min} min`;
+    const h = Math.floor(min / 60);
+    const m = min % 60;
+    return m ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`;
+  };
+
+  // Temps figés d'un jeu RA ({ beaten, completed, mastered } en secondes) -> libellés affichables
+  const RA_TIME_LABELS = [['beaten', 'Battu'], ['completed', 'Complété'], ['mastered', 'Maîtrisé']];
+  const raTimesText = (times) =>
+    RA_TIME_LABELS.filter(([k]) => times && times[k] > 0).map(([k, label]) => `${label} en ${fmtDuration(times[k])}`);
+
+  const lib = { fmt, fmtPct, ptsUnit, fmtPts, fmtProgress, fmtDuration, raTimesText };
   if (typeof module === 'object' && module.exports) module.exports = lib;
   else Object.assign(root, lib);
 })(this);

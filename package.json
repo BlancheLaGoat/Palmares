@@ -8,6 +8,7 @@
   "license": "MIT",
   "scripts": {
     "start": "electron .",
+    "test": "node --test",
     "predist": "node scripts/clean-dist.js",
     "dist": "electron-builder --win",
     "postdist": "node scripts/clean-dist.js --after"
