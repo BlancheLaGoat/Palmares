@@ -36,3 +36,8 @@ test('buildMessage Steam 100 % time', () => {
   assert.match(d, /33 h de jeu/);
   assert.doesNotMatch(d, /100 % en/);
 });
+
+test('buildMessage old game: total playtime and median of the level', () => {
+  const medians = { mastered: { median: 5101, count: 519 } };
+  assert.match(desc(payload({}, { playtime: 2075, medians })), /35 min de jeu · médiane pour maîtriser : 1 h 25/);
+});

@@ -1,5 +1,5 @@
 // Rendu partagé : page de détail d'un jeu (fenêtre principale) et capture de preuve (proof.html)
-// fmt, fmtPct, fmtPts, fmtDuration, timesText : voir format.js
+// fmt, fmtPct, fmtPts, fmtDuration, timesText, awardMedianText, goalMediansText : voir format.js
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmtDate = (ms) => (ms ? new Date(ms).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }) : '');
 const fmtDateTime = (ms) =>
@@ -62,10 +62,19 @@ function dheadHtml(g, data, opts = {}) {
     extra = ` · ${fmt(got)} / ${fmtPts(pts)}`;
   }
   // Temps figés (battu / complété / maîtrisé avec la médiane RA, 100 % Steam), sinon temps de jeu total
-  const times = timesText(g.times, data && data.medians);
+  const medians = data && !g.sets ? data.medians : null; // vue « tous les sets » : pas de médiane d'un seul set
+  const times = timesText(g.times, medians);
   if (times.length) extra += ` · ${times.join(' · ')}`;
-  else if (g.source === 'ra' && data && g.award && data.playtime > 0) extra += ` · ${fmtDuration(data.playtime)} de jeu`;
-  else if (g.source === 'steam' && g.playtime) extra += ` · ${fmt(Math.round(g.playtime / 60))} h de jeu`;
+  else if (g.source === 'ra' && data && g.award) {
+    // Terminé avant que Palmarès fige les temps : temps de jeu total + médiane du niveau atteint
+    if (data.playtime > 0) extra += ` · ${fmtDuration(data.playtime)} de jeu`;
+    const median = awardMedianText(g.award, medians);
+    if (median) extra += ` · ${median}`;
+  } else if (g.source === 'ra') {
+    // Pas encore terminé : médianes comme objectif (softcore seulement si on n'a que des succès softcore)
+    const goal = goalMediansText(medians, !(g.unlocked > 0 && !g.unlockedHc));
+    if (goal) extra += ` · ${goal}`;
+  } else if (g.source === 'steam' && g.playtime) extra += ` · ${fmt(Math.round(g.playtime / 60))} h de jeu`;
   const badge = g.award && labels[g.award] ? `<span class="badge ${g.award}">${labels[g.award]}</span>` : '';
   let who = '';
   if (opts.who) {

@@ -36,3 +36,20 @@ test('timeText with medians', () => {
   assert.equal(timeText('mastered', { mastered: 2100 }, null), 'Maîtrisé en 35 min');
   assert.equal(timeText('mastered', {}, medians), '');
 });
+
+const { awardMedianText, goalMediansText } = require('../src/renderer/format');
+
+test('awardMedianText for a finished game without frozen time', () => {
+  assert.equal(awardMedianText('mastered', medians), 'médiane pour maîtriser : 1 h 25');
+  assert.equal(awardMedianText('beaten-hardcore', medians), 'médiane pour battre : 1 h 09');
+  assert.equal(awardMedianText('beaten-softcore', medians), 'médiane pour battre : 1 h 05');
+  assert.equal(awardMedianText('completed', medians), ''); // moins de 5 joueurs
+  assert.equal(awardMedianText('perfect', medians), '');
+  assert.equal(awardMedianText('mastered', null), '');
+});
+
+test('goalMediansText for a game not finished yet', () => {
+  assert.equal(goalMediansText(medians, true), 'Médianes : battre 1 h 09 · maîtriser 1 h 25');
+  assert.equal(goalMediansText(medians, false), 'Médianes : battre 1 h 05');
+  assert.equal(goalMediansText(null, true), '');
+});

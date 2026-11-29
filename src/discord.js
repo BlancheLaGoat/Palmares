@@ -12,10 +12,7 @@ const LABELS = {
   'beaten-softcore': 'Battu',
 };
 
-const { fmt, fmtPts, fmtDuration, timeText } = require('./renderer/format');
-
-// Niveau annoncé -> clé des temps figés (voir ratimes.js)
-const TIME_KEY = { 'beaten-softcore': 'beaten', 'beaten-hardcore': 'beaten', completed: 'completed', mastered: 'mastered', perfect: 'perfect' };
+const { fmt, fmtPts, fmtDuration, timeText, AWARD_TIME_KEY, awardMedianText } = require('./renderer/format');
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -33,10 +30,14 @@ function buildMessage(p, { name, test }) {
     parts.push(`${fmt(got)} / ${fmtPts(all)}`);
   }
   // Temps figé pour le niveau annoncé (avec la médiane RA), sinon temps de jeu total
-  const spent = timeText(TIME_KEY[g.award], g.times, p.data.medians);
+  const spent = timeText(AWARD_TIME_KEY[g.award], g.times, p.data.medians);
   if (spent) parts.push(spent.charAt(0).toLowerCase() + spent.slice(1));
-  else if (g.source === 'ra' && p.data.playtime > 0) parts.push(`${fmtDuration(p.data.playtime)} de jeu`);
-  else if (g.source === 'steam' && g.playtime) parts.push(`${fmt(Math.round(g.playtime / 60))} h de jeu`);
+  else if (g.source === 'ra') {
+    // Terminé avant que Palmarès fige les temps : temps de jeu total + médiane du niveau
+    if (p.data.playtime > 0) parts.push(`${fmtDuration(p.data.playtime)} de jeu`);
+    const median = awardMedianText(g.award, p.data.medians);
+    if (median) parts.push(median);
+  } else if (g.source === 'steam' && g.playtime) parts.push(`${fmt(Math.round(g.playtime / 60))} h de jeu`);
   const embed = {
     title: `🏆 ${name || 'Blanche'} a terminé ${g.title} !`.slice(0, 256),
     url: p.data.url,

@@ -32,11 +32,31 @@
   const TIME_LABELS = { beaten: 'Battu', completed: 'Complété', mastered: 'Maîtrisé', perfect: '100 %' };
   const MIN_MEDIAN_PLAYERS = 5; // en dessous, la médiane RA ne veut rien dire
 
-  // Médiane RA du même niveau et du même mode ; medians : { beaten, beatenHc, completed, mastered } -> { median, count }
-  const medianOf = (key, times, medians) => {
-    if (!medians) return null;
-    const m = medians[key === 'beaten' && times && times.beatenHc ? 'beatenHc' : key];
+  // Médiane RA d'un niveau (hc : battu en hardcore) ; medians : { beaten, beatenHc, completed, mastered } -> { median, count }
+  const pickMedian = (medians, key, hc) => {
+    const m = medians && medians[key === 'beaten' && hc ? 'beatenHc' : key];
     return m && m.median > 0 && m.count >= MIN_MEDIAN_PLAYERS ? m.median : null;
+  };
+  const medianOf = (key, times, medians) => pickMedian(medians, key, !!(times && times.beatenHc));
+
+  // Niveau RA / Steam -> clé des temps figés (voir ratimes.js)
+  const AWARD_TIME_KEY = { 'beaten-softcore': 'beaten', 'beaten-hardcore': 'beaten', completed: 'completed', mastered: 'mastered', perfect: 'perfect' };
+  const MEDIAN_VERBS = { beaten: 'battre', completed: 'compléter', mastered: 'maîtriser' };
+
+  // Jeu terminé sans temps figé : « médiane pour maîtriser : 1 h 25 »
+  const awardMedianText = (award, medians) => {
+    const key = AWARD_TIME_KEY[award];
+    const m = MEDIAN_VERBS[key] && pickMedian(medians, key, award === 'beaten-hardcore');
+    return m ? `médiane pour ${MEDIAN_VERBS[key]} : ${fmtDuration(m)}` : '';
+  };
+
+  // Jeu pas encore terminé : « Médianes : battre 1 h 09 · maîtriser 1 h 25 » (hc : battre / maîtriser en hardcore)
+  const goalMediansText = (medians, hc) => {
+    const parts = [['beaten', hc ? 'beatenHc' : 'beaten'], [hc ? 'mastered' : 'completed']]
+      .map(([key]) => [key, pickMedian(medians, key, hc)])
+      .filter(([, m]) => m)
+      .map(([key, m]) => `${MEDIAN_VERBS[key]} ${fmtDuration(m)}`);
+    return parts.length ? `Médianes : ${parts.join(' · ')}` : '';
   };
 
   // « Maîtrisé en 35 min (médiane : 1 h 25) » ; '' si ce temps n'est pas connu
@@ -47,7 +67,7 @@
   };
   const timesText = (times, medians) => Object.keys(TIME_LABELS).map((k) => timeText(k, times, medians)).filter(Boolean);
 
-  const lib = { fmt, fmtPct, ptsUnit, fmtPts, fmtProgress, fmtDuration, timeText, timesText };
+  const lib = { fmt, fmtPct, ptsUnit, fmtPts, fmtProgress, fmtDuration, timeText, timesText, AWARD_TIME_KEY, awardMedianText, goalMediansText };
   if (typeof module === 'object' && module.exports) module.exports = lib;
   else Object.assign(root, lib);
 })(this);
