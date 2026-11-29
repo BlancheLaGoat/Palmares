@@ -28,12 +28,26 @@
     return m ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`;
   };
 
-  // Temps figés d'un jeu RA ({ beaten, completed, mastered } en secondes) -> libellés affichables
-  const RA_TIME_LABELS = [['beaten', 'Battu'], ['completed', 'Complété'], ['mastered', 'Maîtrisé']];
-  const raTimesText = (times) =>
-    RA_TIME_LABELS.filter(([k]) => times && times[k] > 0).map(([k, label]) => `${label} en ${fmtDuration(times[k])}`);
+  // Temps figés d'un jeu ({ beaten, beatenHc, completed, mastered } pour RA, { perfect } pour Steam ; secondes)
+  const TIME_LABELS = { beaten: 'Battu', completed: 'Complété', mastered: 'Maîtrisé', perfect: '100 %' };
+  const MIN_MEDIAN_PLAYERS = 5; // en dessous, la médiane RA ne veut rien dire
 
-  const lib = { fmt, fmtPct, ptsUnit, fmtPts, fmtProgress, fmtDuration, raTimesText };
+  // Médiane RA du même niveau et du même mode ; medians : { beaten, beatenHc, completed, mastered } -> { median, count }
+  const medianOf = (key, times, medians) => {
+    if (!medians) return null;
+    const m = medians[key === 'beaten' && times && times.beatenHc ? 'beatenHc' : key];
+    return m && m.median > 0 && m.count >= MIN_MEDIAN_PLAYERS ? m.median : null;
+  };
+
+  // « Maîtrisé en 35 min (médiane : 1 h 25) » ; '' si ce temps n'est pas connu
+  const timeText = (key, times, medians) => {
+    if (!times || !(times[key] > 0)) return '';
+    const median = medianOf(key, times, medians);
+    return `${TIME_LABELS[key]} en ${fmtDuration(times[key])}${median ? ` (médiane : ${fmtDuration(median)})` : ''}`;
+  };
+  const timesText = (times, medians) => Object.keys(TIME_LABELS).map((k) => timeText(k, times, medians)).filter(Boolean);
+
+  const lib = { fmt, fmtPct, ptsUnit, fmtPts, fmtProgress, fmtDuration, timeText, timesText };
   if (typeof module === 'object' && module.exports) module.exports = lib;
   else Object.assign(root, lib);
 })(this);

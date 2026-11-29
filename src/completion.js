@@ -18,7 +18,8 @@ const RANK = { 'beaten-softcore': 1, 'beaten-hardcore': 1, completed: 2, mastere
 const MAX_TRIES = 20;
 
 // ctx : { config(), cache(), saveCache(), library(), proofPayload(id), notify(msg, err),
-//         twitchAnnounce() → bool, onCompleted(id, award), raPlaytime(gameId) → Promise<secondes|null> }
+//         twitchAnnounce() → bool, onCompleted(id, award), raPlaytime(gameId) → Promise<secondes|null>,
+//         steamPlaying() → appid du jeu Steam en cours ou null }
 function createCompletion(ctx) {
   const cfg = () => ctx.config();
   let chain = Promise.resolve();
@@ -77,6 +78,31 @@ function createCompletion(ctx) {
     });
   }
 
+  // ---------- Temps des 100 % Steam ----------
+  // Steam ne met souvent à jour le temps de jeu qu'à la fin de la session : un jeu fini à 100 % est mis
+  // en attente (cache.steamPending : { <appid>: date }) et son temps est relevé quand on n'y joue plus
+  // (live.js, ou synchro suivante).
+  const pendingMap = () => ctx.cache().steamPending || (ctx.cache().steamPending = {});
+  const steamPending = () => Object.keys(ctx.cache().steamPending || {}).map(Number);
+
+  // minutes : playtime_forever de Steam ; true si le temps a été enregistré
+  function settleSteam(appid, minutes) {
+    if (!pendingMap()[appid] || !(minutes > 0)) return false;
+    delete pendingMap()[appid];
+    const c = ctx.cache();
+    recordTime(c.steamTimes || (c.steamTimes = {}), appid, 'perfect', minutes * 60);
+    ctx.saveCache();
+    return true;
+  }
+
+  function settleSteamFromSync() {
+    const playing = ctx.steamPlaying ? ctx.steamPlaying() : null;
+    for (const appid of steamPending()) {
+      const g = (ctx.cache().steam || {})[appid];
+      if (appid !== playing && g) settleSteam(appid, g.playtime);
+    }
+  }
+
   // Enregistre le niveau d'un jeu et l'annonce s'il vient d'être atteint
   // baseline : première synchro du compte (rien n'est annoncé ni chronométré)
   function consider(id, award, { silent, baseline, playtime } = {}) {
@@ -85,6 +111,7 @@ function createCompletion(ctx) {
     if (rank <= (st.done[id] || 0)) return;
     st.done[id] = rank;
     if (!baseline && id.startsWith('ra:')) freezeTime(Number(id.slice(3)), award, playtime).catch(() => {});
+    if (!baseline && id.startsWith('steam:')) pendingMap()[id.slice(6)] = Date.now();
     if (silent || !qualifies(award)) return;
     if (discordOn()) announce(id);
     ctx.onCompleted(id, award);
@@ -104,6 +131,7 @@ function createCompletion(ctx) {
     const silent = baseline || !announcing();
     for (const g of Object.values(ctx.cache()[source] || {})) consider(gameId(source, g), awardOf(source, g), { silent, baseline, playtime: g.playtime });
     st.accounts[source] = key;
+    if (source === 'steam' && !baseline) settleSteamFromSync();
   }
 
   function afterSync(sources) {
@@ -162,7 +190,7 @@ function createCompletion(ctx) {
     return serial(() => deliver(last.id, { url, name, test: true })).then(() => last.title);
   }
 
-  return { afterSync, checkGame, announcing, sendManual, sendTest };
+  return { afterSync, checkGame, announcing, sendManual, sendTest, steamPending, settleSteam };
 }
 
 module.exports = { createCompletion };

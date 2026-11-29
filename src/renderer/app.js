@@ -146,7 +146,7 @@ function currentEntry() {
   if (!g.sets) return g;
   if (set !== 'all') return g.sets.find((s) => s.id === set) || g.sets[0];
   const sum = (f) => g.sets.reduce((t, s) => t + (s[f] || 0), 0);
-  return { ...g, title: g.title, unlocked: sum('unlocked'), total: sum('total'), unlockedHc: sum('unlockedHc'), award: null, raTimes: null };
+  return { ...g, title: g.title, unlocked: sum('unlocked'), total: sum('total'), unlockedHc: sum('unlockedHc'), award: null, times: null };
 }
 
 async function openDetail(id) {

@@ -14,6 +14,7 @@ const FAST = 20 * 1000;
 const SLOW = 60 * 1000;
 const RECENT = 15 * 60 * 1000; // un succès plus vieux que ça n'est pas montré en alerte
 const RA_DETAIL_TTL = 10 * 60 * 1000;
+const STEAM_SETTLE = 10 * 60 * 1000; // délai après la fin d'une session Steam avant de relever le temps d'un 100 %
 const STEAM_SCHEMA_TTL = 6 * 60 * 60 * 1000;
 const RANK = { 'beaten-softcore': 1, 'beaten-hardcore': 1, completed: 2, mastered: 3, perfect: 3 };
 
@@ -78,6 +79,18 @@ function createLive(ctx) {
     return { id: 'steam:' + g.appid, achievements, info: await steamInfo(g.appid) };
   }
 
+  // Jeux finis à 100 % en attente de leur temps de jeu (completion.js) : relevé 10 min après la fin
+  // de la session, le temps que Steam mette son compteur à jour
+  const steamSeen = new Map(); // appid -> dernière fois qu'on y jouait (ms)
+  async function settleSteamTimes(playing) {
+    if (playing) steamSeen.set(playing, Date.now());
+    for (const appid of ctx.completion.steamPending()) {
+      if (appid === playing || Date.now() - (steamSeen.get(appid) || 0) < STEAM_SETTLE) continue;
+      const minutes = await api.steamPlaytime(cfg(), appid).catch(() => null);
+      if (ctx.completion.settleSteam(appid, minutes)) ctx.changed('steam:' + appid);
+    }
+  }
+
   async function steamStep() {
     let np;
     try {
@@ -85,6 +98,7 @@ function createLive(ctx) {
     } catch {
       return now.steam; // erreur réseau : on garde l'état précédent
     }
+    await settleSteamTimes(np ? np.appid : null);
     if (!np) return null;
     const cache = ctx.cache();
     let g = cache.steam[np.appid];
@@ -356,7 +370,10 @@ function createLive(ctx) {
     loop();
   }
 
-  return { start: loop, kick, current: () => current, detail: () => detail, reselect: publish };
+  // appid du jeu Steam en cours (même si l'affichage suit RA), sinon null
+  const steamAppid = () => (now.steam && now.steam.state ? Number(String(now.steam.state.id).split(':')[1]) || null : null);
+
+  return { start: loop, kick, current: () => current, detail: () => detail, reselect: publish, steamAppid };
 }
 
 module.exports = { createLive };

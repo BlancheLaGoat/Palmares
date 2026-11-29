@@ -5,7 +5,14 @@ const { recordTime } = require('../src/ratimes');
 test('recordTime sets beaten', () => {
   const store = {};
   assert.equal(recordTime(store, 5, 'beaten-hardcore', 2040), true);
-  assert.deepEqual(store, { 5: { beaten: 2040 } });
+  assert.deepEqual(store, { 5: { beaten: 2040, beatenHc: true } });
+});
+
+test('recordTime softcore beat and Steam perfect', () => {
+  const store = {};
+  recordTime(store, 5, 'beaten-softcore', 2040);
+  recordTime(store, 730, 'perfect', 64800);
+  assert.deepEqual(store, { 5: { beaten: 2040 }, 730: { perfect: 64800 } });
 });
 
 test('recordTime keeps existing', () => {
@@ -24,7 +31,7 @@ test('recordTime ignores empty', () => {
 
 test('recordTime ignores unknown award', () => {
   const store = {};
-  assert.equal(recordTime(store, 5, 'perfect', 100), false);
+  assert.equal(recordTime(store, 5, 'foo', 100), false);
   assert.equal(recordTime(store, 5, null, 100), false);
   assert.deepEqual(store, {});
 });

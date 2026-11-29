@@ -45,7 +45,9 @@ Détection :
 - Les jeux terminés pendant que les annonces sont désactivées (ou sans webhook) ne sont pas annoncés plus tard : utilise le bouton manuel.
 - Si l'envoi échoue (réseau, Discord surchargé), Palmarès réessaie, puis garde l'annonce en attente et la renvoie à la synchro suivante.
 
-**Temps pour battre / maîtriser (RA)** : quand un jeu RetroAchievements est battu, complété ou maîtrisé, Palmarès note ton temps de jeu RA à ce moment-là et ne le modifie plus ensuite (« Battu en 34 min · Maîtrisé en 2 h 10 » dans la fiche, la preuve et l'annonce Discord). Les jeux terminés avant cette version affichent le temps de jeu total (« 12 h de jeu »).
+**Temps pour battre / maîtriser (RA)** : quand un jeu RetroAchievements est battu, complété ou maîtrisé, Palmarès note ton temps de jeu RA à ce moment-là et ne le modifie plus ensuite (« Battu en 34 min · Maîtrisé en 2 h 10 » dans la fiche, la preuve et l'annonce Discord). Les jeux terminés avant cette version affichent le temps de jeu total (« 12 h de jeu »). À côté, la **médiane des autres joueurs RA** pour le même niveau et le même mode (« Maîtrisé en 35 min (médiane : 1 h 25) »), si au moins 5 joueurs comptent dans cette médiane.
+
+**Temps des 100 % (Steam)** : Steam met souvent à jour le temps de jeu à la fin de la session. Palmarès relève donc le temps d'un jeu fini à 100 % 10 min après que tu as arrêté d'y jouer (ou à la synchro suivante), puis affiche « 100 % en 18 h » dans la fiche et les preuves. L'annonce Discord automatique, envoyée tout de suite, garde le temps de jeu connu à ce moment-là.
 
 La preuve est une capture de la page du jeu dans Palmarès (jaquette, badge, pseudo, date du dernier succès, liste des succès débloqués). Elle est rendue dans une fenêtre invisible de l'appli : **ton écran, tes autres fenêtres et ton chat ne sont jamais capturés**. Si la liste est très longue, elle est découpée en 4 images au maximum.
 

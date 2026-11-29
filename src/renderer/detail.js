@@ -1,5 +1,5 @@
 // Rendu partagé : page de détail d'un jeu (fenêtre principale) et capture de preuve (proof.html)
-// fmt, fmtPct, fmtPts, fmtDuration, raTimesText : voir format.js
+// fmt, fmtPct, fmtPts, fmtDuration, timesText : voir format.js
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmtDate = (ms) => (ms ? new Date(ms).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }) : '');
 const fmtDateTime = (ms) =>
@@ -60,12 +60,12 @@ function dheadHtml(g, data, opts = {}) {
     const pts = data.achievements.reduce((s, a) => s + (a.points || 0), 0);
     const got = data.achievements.filter((a) => a.done).reduce((s, a) => s + (a.points || 0), 0);
     extra = ` · ${fmt(got)} / ${fmtPts(pts)}`;
-    // Temps figés (battu / complété / maîtrisé), sinon temps de jeu total pour un jeu terminé
-    const times = raTimesText(g.raTimes);
-    if (times.length) extra += ` · ${times.join(' · ')}`;
-    else if (g.award && data.playtime > 0) extra += ` · ${fmtDuration(data.playtime)} de jeu`;
   }
-  if (g.source === 'steam' && g.playtime) extra = ` · ${fmt(Math.round(g.playtime / 60))} h de jeu`;
+  // Temps figés (battu / complété / maîtrisé avec la médiane RA, 100 % Steam), sinon temps de jeu total
+  const times = timesText(g.times, data && data.medians);
+  if (times.length) extra += ` · ${times.join(' · ')}`;
+  else if (g.source === 'ra' && data && g.award && data.playtime > 0) extra += ` · ${fmtDuration(data.playtime)} de jeu`;
+  else if (g.source === 'steam' && g.playtime) extra += ` · ${fmt(Math.round(g.playtime / 60))} h de jeu`;
   const badge = g.award && labels[g.award] ? `<span class="badge ${g.award}">${labels[g.award]}</span>` : '';
   let who = '';
   if (opts.who) {

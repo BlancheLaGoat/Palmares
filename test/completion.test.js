@@ -6,11 +6,12 @@ const flush = async () => {
   for (let i = 0; i < 4; i++) await new Promise((r) => setImmediate(r));
 };
 
-function setup(raPlaytime) {
-  const cache = { ra: {} };
+function setup(raPlaytime, steamPlaying = () => null) {
+  const cache = { ra: {}, steam: {} };
   const calls = [];
   const completion = createCompletion({
-    config: () => ({ raUser: 'x' }),
+    config: () => ({ raUser: 'x', steamId: 'S' }),
+    steamPlaying,
     cache: () => cache,
     saveCache: () => {},
     library: () => ({ games: [] }),
@@ -65,4 +66,51 @@ test('consider survives raPlaytime failure', async () => {
   completion.afterSync(['ra']);
   await flush();
   assert.ok(!cache.raTimes || !cache.raTimes[5]);
+});
+
+// ---------- Steam : 100 % en attente du temps de jeu ----------
+
+const perfect = { appid: 730, total: 2, unlocked: 2, playtime: 100 };
+
+test('steam perfect waits for the end of the session', async () => {
+  const { cache, completion } = setup(async () => null);
+  completion.afterSync(['steam']);
+  completion.checkGame('steam', perfect);
+  await flush();
+  assert.ok(cache.steamPending[730]);
+  assert.ok(!cache.steamTimes || !cache.steamTimes[730]);
+  assert.deepEqual(completion.steamPending(), [730]);
+});
+
+test('settleSteam records the playtime once', () => {
+  const { cache, completion } = setup(async () => null);
+  completion.afterSync(['steam']);
+  completion.checkGame('steam', perfect);
+  assert.equal(completion.settleSteam(730, 1080), true);
+  assert.equal(cache.steamTimes[730].perfect, 64800);
+  assert.deepEqual(completion.steamPending(), []);
+  assert.equal(completion.settleSteam(730, 2000), false);
+  assert.equal(cache.steamTimes[730].perfect, 64800);
+});
+
+test('sync settles pending games not being played', () => {
+  let playing = 730;
+  const { cache, completion } = setup(async () => null, () => playing);
+  completion.afterSync(['steam']);
+  completion.checkGame('steam', perfect);
+  cache.steam = { 730: { ...perfect, playtime: 1080 } };
+  completion.afterSync(['steam']); // toujours en jeu : on attend
+  assert.deepEqual(completion.steamPending(), [730]);
+  playing = null;
+  completion.afterSync(['steam']);
+  assert.equal(cache.steamTimes[730].perfect, 64800);
+  assert.deepEqual(completion.steamPending(), []);
+});
+
+test('steam baseline does not wait', () => {
+  const { cache, completion } = setup(async () => null);
+  cache.steam = { 730: { ...perfect } };
+  completion.afterSync(['steam']);
+  assert.deepEqual(completion.steamPending(), []);
+  assert.ok(!cache.steamTimes);
 });

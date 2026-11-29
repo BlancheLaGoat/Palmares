@@ -110,6 +110,7 @@ function flatGames() {
       unlockedHc: null,
       last: (g.lastUnlock || 0) * 1000 || (g.lastPlayed || 0) * 1000,
       playtime: g.playtime || 0,
+      times: (cache.steamTimes || {})[g.appid] || null, // { perfect } en secondes (voir ratimes.js)
       award: g.total && g.unlocked === g.total ? 'perfect' : null,
     });
   }
@@ -127,7 +128,7 @@ function flatGames() {
       unlockedHc: g.unlockedHc || 0,
       last: g.lastUnlock || 0,
       playtime: null,
-      raTimes: (cache.raTimes || {})[g.gameId] || null, // temps figés en secondes (voir ratimes.js)
+      times: (cache.raTimes || {})[g.gameId] || null, // temps figés en secondes (voir ratimes.js)
       award: g.award,
       group: 'ra:' + sets.groupOf(g.gameId), // jeu principal (lui-même s'il n'est pas un subset)
       setLabel: sets.labelOf(g.gameId), // « Principal » ou nom du subset
@@ -185,6 +186,16 @@ function globalStats() {
   };
 }
 
+// Temps médians RA des autres joueurs, gardés 24 h ; null en cas d'échec (la fiche s'affiche quand même)
+const mediansCache = new Map(); // gameId -> { at, m }
+async function raMediansCached(gameId) {
+  const hit = mediansCache.get(gameId);
+  if (hit && Date.now() - hit.at < 24 * 60 * 60 * 1000) return hit.m;
+  const m = await api.raMedians(config, gameId).catch(() => null);
+  if (m) mediansCache.set(gameId, { at: Date.now(), m });
+  return m;
+}
+
 async function getDetail(id, fresh) {
   const hit = detailCache.get(id);
   if (!fresh && hit && Date.now() - hit.at < 10 * 60 * 1000) return hit.data;
@@ -203,7 +214,8 @@ async function getDetail(id, fresh) {
     let boxArt = d.boxArt;
     // Subset sans jaquette : celle du jeu principal (ne fait jamais échouer la fiche)
     if (!boxArt && d.summary.parentId) boxArt = await getDetail('ra:' + d.summary.parentId, false).then((p) => p.boxArt).catch(() => null);
-    data = { url: `https://retroachievements.org/game/${key}`, boxArt, achievements: d.achievements, playtime: d.summary.playtime };
+    const medians = await raMediansCached(key);
+    data = { url: `https://retroachievements.org/game/${key}`, boxArt, achievements: d.achievements, playtime: d.summary.playtime, medians };
   }
   detailCache.set(id, { at: Date.now(), data });
   return data;
@@ -245,6 +257,7 @@ const completion = createCompletion({
   notify,
   twitchAnnounce: () => !!(config.twitchEnabled && config.twitchAnnounce && twitch && twitch.connected()),
   raPlaytime: (gameId) => api.raDetail(config, gameId).then((d) => d.summary.playtime),
+  steamPlaying: () => (live ? live.steamAppid() : null),
   onCompleted: (id) => {
     const now = live && live.current();
     twitch.announce(flatGames().find((g) => g.id === id) || (now && now.id === id ? now : null));

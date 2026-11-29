@@ -371,6 +371,32 @@ async function raDetail(cfg, gameId) {
   };
 }
 
+// Temps médians de tous les joueurs pour battre / compléter / maîtriser un jeu RA (secondes)
+// count : nombre de joueurs pris en compte dans la médiane
+const parseMedians = (d) => {
+  const m = (median, count) => ({ median: Number((d || {})[median]) || 0, count: Number((d || {})[count]) || 0 });
+  return {
+    beaten: m('MedianTimeToBeat', 'TimesUsedInBeatMedian'),
+    beatenHc: m('MedianTimeToBeatHardcore', 'TimesUsedInHardcoreBeatMedian'),
+    completed: m('MedianTimeToComplete', 'TimesUsedInCompletionMedian'),
+    mastered: m('MedianTimeToMaster', 'TimesUsedInMasteryMedian'),
+  };
+};
+
+async function raMedians(cfg, gameId) {
+  return parseMedians(await getJson(`${RA}/API_GetGameProgression.php?i=${enc(gameId)}&y=${enc(cfg.raKey)}`, 2));
+}
+
+// Temps de jeu Steam d'un jeu (minutes, playtime_forever) ; null si Steam ne le connaît pas
+async function steamPlaytime(cfg, appid) {
+  const d = await getJson(
+    `${STEAM}/IPlayerService/GetOwnedGames/v1/?key=${enc(cfg.steamKey)}&steamid=${cfg.steamId}&include_played_free_games=1&include_free_sub=1&skip_unvetted_apps=false&format=json`,
+    2
+  );
+  const g = ((d.response && d.response.games) || []).find((x) => x.appid === Number(appid));
+  return g ? g.playtime_forever || 0 : null;
+}
+
 // Stats du joueur RA : rang, points, true points, récompenses
 async function raUserStats(cfg) {
   const [s, aw] = await Promise.all([
@@ -422,7 +448,10 @@ module.exports = {
   syncSteam,
   steamAchievements,
   steamNowPlaying,
+  steamPlaytime,
   steamDetail,
+  parseMedians,
+  raMedians,
   raProfile,
   syncRA,
   raDetail,
