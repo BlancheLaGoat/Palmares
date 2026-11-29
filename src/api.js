@@ -366,6 +366,7 @@ async function raDetail(cfg, gameId) {
       unlockedHc,
       lastUnlock: achievements.reduce((m, a) => Math.max(m, a.time), 0),
       award,
+      playtime: d.UserTotalPlaytime > 0 ? d.UserTotalPlaytime : null, // temps de jeu total RA, en secondes
     },
   };
 }
