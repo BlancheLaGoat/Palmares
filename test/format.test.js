@@ -79,3 +79,19 @@ test('summaryTime for the Temps tab', () => {
   assert.deepEqual(summaryTime({ source: 'ra', award: 'beaten-hardcore', times: { beaten: 2040, beatenHc: true } }, 9999, medians), { you: 2040, approx: false, median: 4115 });
   assert.deepEqual(summaryTime({ source: 'steam', award: 'perfect', times: { perfect: 64800 } }, 99, null), { you: 64800, approx: false, median: null });
 });
+
+const { fmtClock, clockSeconds } = require('../src/renderer/format');
+
+test('fmtClock like LiveSplit', () => {
+  assert.equal(fmtClock(0), '0:00:00');
+  assert.equal(fmtClock(65), '0:01:05');
+  assert.equal(fmtClock(1019647), '283:14:07');
+  assert.equal(fmtClock(-5), '0:00:00');
+});
+
+test('clockSeconds counts from the session start only while running', () => {
+  const now = 1_000_000_000;
+  assert.equal(clockSeconds({ base: 100, startedAt: now - 30_500, running: true }, now), 130);
+  assert.equal(clockSeconds({ base: 100, startedAt: now - 30_000, running: false }, now), 100);
+  assert.equal(clockSeconds(null, now), null);
+});

@@ -1,5 +1,5 @@
 // Source navigateur OBS de Palmarès : le module affiché dépend de l'URL (/obs/alerts, /obs/focus, …).
-// fmt, fmtPct, fmtPts, fmtProgress : voir format.js
+// fmt, fmtPct, fmtPts, fmtProgress, fmtClock, clockSeconds : voir format.js
 const MODULE = location.pathname.replace(/\/+$/, '').split('/').pop();
 const $m = document.getElementById('m');
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -185,6 +185,15 @@ const render = {
     autoscroll(document.getElementById('scroll'), S.autoscroll);
   },
 
+  // Chrono : le temps défile ici, chaque seconde (Palmarès n'envoie que le temps de départ)
+  timer() {
+    const c = D.clock;
+    if (!c || (!c.running && S.idle === 'hide')) return ($m.innerHTML = '');
+    $m.innerHTML = `<div class="timer-wrap ${esc(S.align)}"><div class="panel timer">
+      ${S.showTitle && c.title ? `<div class="el-name">${esc(c.title)}</div>` : ''}
+      <div class="el-value clock" id="clock">${fmtClock(clockSeconds(c))}</div></div></div>`;
+  },
+
   'achievement-list'() {
     let list = (D.achievements || []).slice();
     if (!list.length) return ($m.innerHTML = '');
@@ -330,6 +339,14 @@ async function nextAlert() {
   showing = true;
   while (queue.length) await showAlert(queue.shift()).catch(() => {});
   showing = false;
+}
+
+// Chrono : mise à jour du texte seulement (4 fois par seconde, pour rester calé sur l'horloge)
+if (MODULE === 'timer') {
+  setInterval(() => {
+    const el = document.getElementById('clock');
+    if (el && D && D.clock) el.textContent = fmtClock(clockSeconds(D.clock));
+  }, 250);
 }
 
 // ---------- Connexion à Palmarès ----------

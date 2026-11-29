@@ -70,6 +70,7 @@ function createObsHub(ctx) {
       lastGame: g ? lastItems(g.setIds || [g.id]) : [],
       user: userStats(),
       focus: ctx.obs().focus || autoFocus(g, d), // le focus choisi à la main garde la priorité
+      clock: ctx.live.clock(), // chrono : { title, base, startedAt, running } (le décompte se fait dans la source)
     };
   }
 
@@ -113,6 +114,7 @@ function createObsHub(ctx) {
       lastGame: g ? lastItems([g.id]) : [],
       user: userStats(),
       focus: ctx.obs().focus || (locked ? { ...locked, gameId: g.id } : null),
+      clock: g ? { title: g.baseTitle || g.title, base: 12 * 3600 + 34 * 60 + 56, startedAt: Date.now(), running: true } : null,
     };
   }
 

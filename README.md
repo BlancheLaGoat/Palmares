@@ -58,7 +58,7 @@ La preuve est une capture de la page du jeu dans Palmarès (jaquette, badge, pse
 
 ## Ajouter Palmarès dans OBS
 
-Palmarès sert 7 « sources navigateur » qui suivent automatiquement le jeu en cours (Steam ou RetroAchievements). Fond transparent, mises à jour en direct, rien à recharger.
+Palmarès sert 8 « sources navigateur » qui suivent automatiquement le jeu en cours (Steam ou RetroAchievements). Fond transparent, mises à jour en direct, rien à recharger.
 
 Dans OBS : **Sources → + → Navigateur**, colle l'URL, mets la largeur et la hauteur conseillées, coche « Contrôler l'audio via OBS » pour les alertes avec son.
 
@@ -71,6 +71,7 @@ Dans OBS : **Sources → + → Navigateur**, colle l'URL, mets la largeur et la 
 | Stats du jeu | `http://127.0.0.1:4545/obs/game-stats` | 600 × 260 |
 | Derniers succès | `http://127.0.0.1:4545/obs/last-five` | 700 × 500 |
 | Liste des succès | `http://127.0.0.1:4545/obs/achievement-list` | 900 × 500 |
+| Chrono (temps de jeu en direct) | `http://127.0.0.1:4545/obs/timer` | 600 × 160 |
 
 `http://127.0.0.1:4545/obs` liste toutes les sources et propose des liens de test.
 
@@ -78,6 +79,7 @@ Dans OBS : **Sources → + → Navigateur**, colle l'URL, mets la largeur et la 
 - Pour chaque module : options propres (lignes affichées et libellés, séparateurs, colonnes, nombre de succès…), police (toutes celles installées sur ton PC), taille, couleur, contour, gras pour chaque élément de texte, couleur de la ligne de séparation, fond (transparent par défaut) et bordure.
 - **Alertes** : alertes succès et maîtrise activables séparément, durée, animation d'entrée et de sortie (glissement, fondu, zoom…), vitesse. Fond personnalisé séparé pour succès et maîtrise : choisis un fichier `.webm`, `.mp4`, `.png` ou `.gif` sur ton PC, avec position X/Y, échelle, fondu d'entrée et de sortie. Sans fond personnalisé : cadre doré. Son au choix (`.mp3`, `.wav`, `.ogg`) avec volume.
 - **Focus** : dans la fiche d'un jeu, clique sur **Mettre en focus** à côté d'un succès verrouillé (ou définis un raccourci clavier, ex. `Ctrl+Alt+F`, pour passer au succès suivant). Quand il est débloqué : passer au suivant, au plus facile restant, ou ne plus rien afficher.
+- **Chrono** : ton temps de jeu total sur le jeu en cours, qui défile en direct (façon LiveSplit). Il part du temps de jeu RA / Steam connu quand Palmarès te voit lancer le jeu (20 à 60 s de décalage possible), et ce point de départ ne bouge plus pendant la session. Quand tu arrêtes : temps figé ou rien, au choix.
 - **Jeu suivi** : Auto (le jeu lancé le plus récemment si tu joues sur Steam et RA en même temps), Steam seulement ou RA seulement.
 - Boutons **Tester** : fausse alerte succès, fausse alerte maîtrise, ou données d'exemple pendant 30 s pour placer les autres modules.
 - **Exporter / Importer** : sauvegarde tes réglages OBS (ton « thème ») dans un fichier `.json`.

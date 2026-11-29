@@ -314,12 +314,36 @@ function createLive(ctx) {
 
   // ---------- Boucle ----------
 
+  // ---------- Chrono (source OBS « Chrono ») ----------
+  // Temps de jeu total connu au début de la session (secondes) ; fixé pour toute la session, car RA et
+  // Steam mettent parfois leur compteur à jour en cours de partie (sinon le temps serait compté deux fois)
+  function basePlaytime(source, state) {
+    const cache = ctx.cache();
+    if (source === 'steam') return ((cache.steam[String(state.id).split(':')[1]] || {}).playtime || 0) * 60;
+    const ids = state.setIds || [state.id];
+    return Math.max(0, ...ids.map((id) => (cache.ra[String(id).split(':')[1]] || {}).playtime || 0));
+  }
+  let lastSession = null; // { title, base, startedAt, seenAt } : dernier jeu suivi (chrono figé après la session)
+
   function track(source, next) {
     const prev = now[source];
     if (!next) return (now[source] = null);
     // « since » : moment où ce jeu a commencé à être détecté (sert à départager Steam et RA)
-    const since = prev && prev.state && prev.state.id === next.state.id ? prev.since : Date.now();
-    now[source] = { ...next, since };
+    const same = prev && prev.state && prev.state.id === next.state.id;
+    const since = same ? prev.since : Date.now();
+    const session = same && prev.session ? prev.session : { base: basePlaytime(source, next.state), startedAt: Date.now() };
+    now[source] = { ...next, since, session, seenAt: Date.now() };
+  }
+
+  // Chrono du jeu affiché : running = en jeu ; sinon figé au dernier moment où on l'a vu en jeu
+  function clock() {
+    const chosen = pick();
+    if (chosen && chosen.session) {
+      lastSession = { title: chosen.state.baseTitle || chosen.state.title, ...chosen.session, seenAt: chosen.seenAt };
+      return { title: lastSession.title, base: lastSession.base, startedAt: lastSession.startedAt, running: true };
+    }
+    if (!lastSession) return null;
+    return { title: lastSession.title, base: lastSession.base + Math.round((lastSession.seenAt - lastSession.startedAt) / 1000), running: false };
   }
 
   function pick() {
@@ -373,7 +397,7 @@ function createLive(ctx) {
   // appid du jeu Steam en cours (même si l'affichage suit RA), sinon null
   const steamAppid = () => (now.steam && now.steam.state ? Number(String(now.steam.state.id).split(':')[1]) || null : null);
 
-  return { start: loop, kick, current: () => current, detail: () => detail, reselect: publish, steamAppid };
+  return { start: loop, kick, current: () => current, detail: () => detail, reselect: publish, steamAppid, clock };
 }
 
 module.exports = { createLive };

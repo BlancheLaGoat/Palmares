@@ -207,6 +207,20 @@ const MODULES = {
   },
 };
 
+MODULES.timer = {
+  label: 'Chrono',
+  size: [600, 160],
+  hint: 'Ton temps de jeu total sur le jeu en cours, qui défile en direct (façon LiveSplit). Il part du temps de jeu RA / Steam connu au lancement du jeu.',
+  elements: { value: 'Chrono', name: 'Titre du jeu' },
+  fields: [
+    { key: 'showTitle', type: 'bool', label: 'Afficher le titre du jeu' },
+    { key: 'idle', type: 'select', label: 'Quand tu ne joues pas', options: [['freeze', 'Garder le dernier temps'], ['hide', 'Ne rien afficher']] },
+    { key: 'align', type: 'select', label: 'Alignement', options: [['left', 'À gauche'], ['center', 'Centré'], ['right', 'À droite']] },
+  ],
+  defaults: { showTitle: true, idle: 'freeze', align: 'center' },
+  style: { value: text(64, '#ffffff', true), name: text(22, '#a7b0c4', true) },
+};
+
 const COMMON_STYLE = { background: '#161922', transparent: true, opacity: 85, border: false, borderColor: '#f5c542', borderWidth: 2, radius: 12, padding: 16 };
 
 const OBS_DEFAULTS = {

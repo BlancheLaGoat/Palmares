@@ -93,9 +93,20 @@
     return { you, approx: !frozen && !!you, median };
   };
 
+  // ---------- Chrono (source OBS) ----------
+  // « 283:14:07 » (heures:minutes:secondes, façon LiveSplit)
+  const fmtClock = (seconds) => {
+    const s = Math.max(0, Math.floor(Number(seconds) || 0));
+    const two = (n) => String(n).padStart(2, '0');
+    return `${Math.floor(s / 3600)}:${two(Math.floor((s % 3600) / 60))}:${two(s % 60)}`;
+  };
+  // Secondes affichées : temps de départ + temps écoulé depuis le début de la session (si en jeu)
+  const clockSeconds = (c, now = Date.now()) =>
+    c ? (c.base || 0) + (c.running ? Math.max(0, Math.floor((now - c.startedAt) / 1000)) : 0) : null;
+
   const lib = {
     fmt, fmtPct, ptsUnit, fmtPts, fmtProgress, fmtDuration, timeText,
-    AWARD_TIME_KEY, awardMedianText, timeRows, summaryTime,
+    AWARD_TIME_KEY, awardMedianText, timeRows, summaryTime, fmtClock, clockSeconds,
   };
   if (typeof module === 'object' && module.exports) module.exports = lib;
   else Object.assign(root, lib);

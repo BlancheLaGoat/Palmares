@@ -71,3 +71,14 @@ body { color: #fff; font-family: "Segoe UI", system-ui, sans-serif; }
 .grid .set-head { padding: 8px 0 2px; }
 .grid .set-head:first-child { padding-top: 0; }
 .set-tag { opacity: .75; }
+
+/* Chrono (façon LiveSplit) : chiffres à largeur fixe pour qu'ils ne bougent pas */
+.timer-wrap { width: 100%; display: flex; }
+.timer-wrap.left { justify-content: flex-start; }
+.timer-wrap.center { justify-content: center; }
+.timer-wrap.right { justify-content: flex-end; }
+.timer { text-align: inherit; }
+.timer-wrap.left .timer { text-align: left; }
+.timer-wrap.center .timer { text-align: center; }
+.timer-wrap.right .timer { text-align: right; }
+.timer .clock { font-variant-numeric: tabular-nums; line-height: 1.1; white-space: nowrap; }
