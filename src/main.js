@@ -241,6 +241,7 @@ const completion = createCompletion({
   proofPayload,
   notify,
   twitchAnnounce: () => !!(config.twitchEnabled && config.twitchAnnounce && twitch && twitch.connected()),
+  raPlaytime: (gameId) => api.raDetail(config, gameId).then((d) => d.summary.playtime),
   onCompleted: (id) => {
     const now = live && live.current();
     twitch.announce(flatGames().find((g) => g.id === id) || (now && now.id === id ? now : null));

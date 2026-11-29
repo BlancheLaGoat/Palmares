@@ -12,12 +12,13 @@
 
 const discord = require('./discord');
 const { captureProof } = require('./capture');
+const { recordTime } = require('./ratimes');
 
 const RANK = { 'beaten-softcore': 1, 'beaten-hardcore': 1, completed: 2, mastered: 3, perfect: 3 };
 const MAX_TRIES = 20;
 
 // ctx : { config(), cache(), saveCache(), library(), proofPayload(id), notify(msg, err),
-//         twitchAnnounce() → bool, onCompleted(id, award) }
+//         twitchAnnounce() → bool, onCompleted(id, award), raPlaytime(gameId) → Promise<secondes|null> }
 function createCompletion(ctx) {
   const cfg = () => ctx.config();
   let chain = Promise.resolve();
@@ -65,12 +66,25 @@ function createCompletion(ctx) {
     });
   }
 
+  // Fige le temps de jeu RA du niveau atteint (voir ratimes.js) ; passe par la file avant toute annonce,
+  // pour que la preuve et le message Discord l'aient déjà
+  function freezeTime(gameId, award, playtime) {
+    return serial(async () => {
+      let seconds = playtime;
+      if (!(seconds > 0) && ctx.raPlaytime) seconds = await ctx.raPlaytime(gameId).catch(() => null);
+      const c = ctx.cache();
+      if (recordTime(c.raTimes || (c.raTimes = {}), gameId, award, seconds)) ctx.saveCache();
+    });
+  }
+
   // Enregistre le niveau d'un jeu et l'annonce s'il vient d'être atteint
-  function consider(id, award, silent) {
+  // baseline : première synchro du compte (rien n'est annoncé ni chronométré)
+  function consider(id, award, { silent, baseline, playtime } = {}) {
     const st = state();
     const rank = RANK[award] || 0;
     if (rank <= (st.done[id] || 0)) return;
     st.done[id] = rank;
+    if (!baseline && id.startsWith('ra:')) freezeTime(Number(id.slice(3)), award, playtime).catch(() => {});
     if (silent || !qualifies(award)) return;
     if (discordOn()) announce(id);
     ctx.onCompleted(id, award);
@@ -88,7 +102,7 @@ function createCompletion(ctx) {
       st.queue = st.queue.filter((q) => !q.id.startsWith(source + ':'));
     }
     const silent = baseline || !announcing();
-    for (const g of Object.values(ctx.cache()[source] || {})) consider(gameId(source, g), awardOf(source, g), silent);
+    for (const g of Object.values(ctx.cache()[source] || {})) consider(gameId(source, g), awardOf(source, g), { silent, baseline, playtime: g.playtime });
     st.accounts[source] = key;
   }
 
@@ -124,7 +138,7 @@ function createCompletion(ctx) {
   // Jeu mis à jour en direct (live.js) ; rien tant que la première synchro du compte n'a pas eu lieu
   function checkGame(source, g) {
     if (!baselineDone(source)) return;
-    consider(gameId(source, g), awardOf(source, g), !announcing());
+    consider(gameId(source, g), awardOf(source, g), { silent: !announcing(), playtime: g.playtime });
     ctx.saveCache();
   }
 
