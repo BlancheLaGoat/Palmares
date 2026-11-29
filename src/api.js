@@ -271,7 +271,8 @@ async function raProfile(cfg) {
     const d = await getJson(`${RA}/API_GetUserProfile.php?u=${enc(cfg.raUser)}&y=${enc(cfg.raKey)}`);
     return {
       name: d.User || cfg.raUser,
-      avatar: d.UserPic ? RA_MEDIA + d.UserPic : null,
+      // Même adresse quand on change d'image, et RA la laisse en cache 31 jours : ?v= force le rechargement
+      avatar: d.UserPic ? `${RA_MEDIA}${d.UserPic}?v=${Date.now()}` : null,
       points: d.TotalPoints || 0,
       softPoints: d.TotalSoftcorePoints || 0,
       truePoints: d.TotalTruePoints || 0,
@@ -315,6 +316,14 @@ async function syncRA(cfg, onProgress) {
     if (!results.length) break;
     offset += results.length;
     if (onProgress) onProgress(Math.min(offset, total), total);
+  }
+  // RA renvoie parfois 0 succès (MaxPossible) pour un jeu pourtant joué (constaté sur un jeu tout juste
+  // battu) : le jeu disparaîtrait de la bibliothèque. On relit alors sa fiche, qui donne les bons chiffres.
+  for (const g of Object.values(out)) {
+    if (g.total || !(g.award || g.lastUnlock)) continue;
+    try {
+      Object.assign(g, (await raDetail(cfg, g.gameId)).summary);
+    } catch {} // on réessaiera à la prochaine synchro
   }
   return out;
 }
