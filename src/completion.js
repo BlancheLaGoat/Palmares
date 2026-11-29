@@ -1,0 +1,154 @@
+// Jeux terminés : anti-doublons et annonces (Discord, chat Twitch). La détection en direct est dans live.js.
+//
+// Données dans cache.json (cache.announce) :
+//   accounts : { steam: <steamId>, ra: <pseudo RA> } — compte pour lequel la base « déjà annoncés » est faite
+//   done     : { 'steam:<appid>': rang, 'ra:<gameId>': rang } — plus haut niveau déjà enregistré pour chaque jeu
+//   queue    : [{ id, at, tries }] — annonces à renvoyer (échec d'envoi)
+//
+// Rangs : battu = 1, complété (100 % softcore) = 2, maîtrisé / 100 % Steam = 3.
+// Un jeu est annoncé quand il atteint un rang plus haut que celui enregistré, et seulement si ce rang
+// est annonçable (≥ 2, ou ≥ 1 avec l'option « jeux battus »). Sinon le rang est enregistré sans rien envoyer.
+// Les jeux déjà terminés lors de la première synchro d'un compte sont enregistrés sans être annoncés.
+
+const discord = require('./discord');
+const { captureProof } = require('./capture');
+
+const RANK = { 'beaten-softcore': 1, 'beaten-hardcore': 1, completed: 2, mastered: 3, perfect: 3 };
+const MAX_TRIES = 20;
+
+// ctx : { config(), cache(), saveCache(), library(), proofPayload(id), notify(msg, err),
+//         twitchAnnounce() → bool, onCompleted(id, award) }
+function createCompletion(ctx) {
+  const cfg = () => ctx.config();
+  let chain = Promise.resolve();
+
+  // Une seule capture / un seul envoi à la fois
+  function serial(fn) {
+    const run = chain.then(fn);
+    chain = run.catch(() => {});
+    return run;
+  }
+
+  function state() {
+    const c = ctx.cache();
+    if (!c.announce) c.announce = { accounts: {}, done: {}, queue: [] };
+    return c.announce;
+  }
+  const accountKey = (source) => (source === 'steam' ? cfg().steamId || '' : (cfg().raUser || '').toLowerCase());
+  const baselineDone = (source) => !!accountKey(source) && state().accounts[source] === accountKey(source);
+  const discordOn = () => !!(cfg().discordWebhook && cfg().discordAuto);
+  const announcing = () => discordOn() || !!ctx.twitchAnnounce();
+  const qualifies = (award) => (RANK[award] || 0) >= 2 || (!!cfg().discordBeaten && RANK[award] === 1);
+  const awardOf = (source, g) => (source === 'steam' ? (g.total && g.unlocked === g.total ? 'perfect' : null) : g.award || null);
+  const gameId = (source, g) => (source === 'steam' ? 'steam:' + g.appid : 'ra:' + g.gameId);
+  const titleOf = (id) => (ctx.library().games.find((g) => g.id === id) || {}).title || id;
+
+  async function deliver(id, { url, name, test } = {}) {
+    const p = await ctx.proofPayload(id);
+    const images = await captureProof(p);
+    await discord.send(url || cfg().discordWebhook, discord.buildMessage(p, { name: name || cfg().discordName, test }), images);
+    return p;
+  }
+
+  function announce(id) {
+    return serial(async () => {
+      try {
+        await deliver(id);
+        ctx.notify(`Preuve envoyée sur Discord : ${titleOf(id)}`);
+      } catch (e) {
+        if (!e.drop) {
+          state().queue.push({ id, at: Date.now(), tries: 0 });
+          ctx.saveCache();
+        }
+        ctx.notify(`Envoi Discord impossible pour ${titleOf(id)} (${e.message}) : nouvel essai à la prochaine synchro`, true);
+      }
+    });
+  }
+
+  // Enregistre le niveau d'un jeu et l'annonce s'il vient d'être atteint
+  function consider(id, award, silent) {
+    const st = state();
+    const rank = RANK[award] || 0;
+    if (rank <= (st.done[id] || 0)) return;
+    st.done[id] = rank;
+    if (silent || !qualifies(award)) return;
+    if (discordOn()) announce(id);
+    ctx.onCompleted(id, award);
+  }
+
+  // Après une synchro réussie de la source : jeux devenus terminés depuis la dernière fois
+  function review(source) {
+    const key = accountKey(source);
+    if (!key) return;
+    const st = state();
+    const baseline = st.accounts[source] !== key;
+    if (baseline) {
+      // Premier passage pour ce compte : tout ce qui est déjà fini est marqué « déjà annoncé »
+      for (const id of Object.keys(st.done)) if (id.startsWith(source + ':')) delete st.done[id];
+      st.queue = st.queue.filter((q) => !q.id.startsWith(source + ':'));
+    }
+    const silent = baseline || !announcing();
+    for (const g of Object.values(ctx.cache()[source] || {})) consider(gameId(source, g), awardOf(source, g), silent);
+    st.accounts[source] = key;
+  }
+
+  function afterSync(sources) {
+    flushQueue(); // d'abord les anciens échecs, puis les nouveaux jeux terminés
+    for (const s of sources) review(s);
+    ctx.saveCache();
+  }
+
+  function flushQueue() {
+    return serial(async () => {
+      const st = state();
+      if (!discordOn()) return;
+      for (const item of [...st.queue]) {
+        try {
+          await deliver(item.id);
+          st.queue = st.queue.filter((q) => q !== item);
+          ctx.notify(`Preuve envoyée sur Discord : ${titleOf(item.id)}`);
+        } catch (e) {
+          item.tries = (item.tries || 0) + 1;
+          if (e.drop || item.tries >= MAX_TRIES) {
+            st.queue = st.queue.filter((q) => q !== item);
+          } else {
+            ctx.saveCache();
+            break; // probablement Discord ou le réseau en panne : on réessaiera à la prochaine synchro
+          }
+        }
+        ctx.saveCache();
+      }
+    });
+  }
+
+  // Jeu mis à jour en direct (live.js) ; rien tant que la première synchro du compte n'a pas eu lieu
+  function checkGame(source, g) {
+    if (!baselineDone(source)) return;
+    consider(gameId(source, g), awardOf(source, g), !announcing());
+    ctx.saveCache();
+  }
+
+  // ---------- Envois manuels ----------
+
+  function sendManual(id) {
+    return serial(async () => {
+      const p = await deliver(id);
+      const rank = RANK[p.game.award] || 0;
+      if (rank > (state().done[id] || 0)) state().done[id] = rank;
+      ctx.saveCache();
+    });
+  }
+
+  function sendTest(url, name) {
+    const last = ctx
+      .library()
+      .games.filter((g) => RANK[g.award])
+      .sort((a, b) => b.last - a.last)[0];
+    if (!last) return Promise.reject(new Error('aucun jeu terminé pour l\'instant'));
+    return serial(() => deliver(last.id, { url, name, test: true })).then(() => last.title);
+  }
+
+  return { afterSync, checkGame, announcing, sendManual, sendTest };
+}
+
+module.exports = { createCompletion };

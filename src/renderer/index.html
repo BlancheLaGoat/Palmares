@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Content-Security-Policy"
-        content="default-src 'self'; img-src 'self' https: data:; style-src 'self'; script-src 'self'" />
+        content="default-src 'self'; img-src 'self' https: data:; style-src 'self'; script-src 'self'; frame-src http://127.0.0.1:*" />
   <title>Palmarès</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
@@ -12,6 +12,10 @@
     <div class="brand">
       <span class="logo">🏆</span>
       <span class="name">Palmarès</span>
+    </div>
+    <div class="seg tabs" id="tabs">
+      <button data-v="games" class="on">Jeux</button>
+      <button data-v="timeline">Chronologie</button>
     </div>
     <div class="profiles" id="profiles"></div>
     <div class="actions">
@@ -24,36 +28,66 @@
 
   <div class="progress hidden" id="progress"></div>
 
-  <section class="stats" id="stats"></section>
+  <!-- Jeux -->
+  <div id="viewGames">
+    <section class="stats" id="stats"></section>
 
-  <section class="filters">
-    <input id="q" type="search" placeholder="Rechercher un jeu…" />
-    <div class="seg" id="fSource">
-      <button data-v="all" class="on">Tout</button>
-      <button data-v="steam">Steam</button>
-      <button data-v="ra">RetroAchievements</button>
-    </div>
-    <select id="fStatus">
-      <option value="started">Avec au moins 1 succès</option>
-      <option value="progress">En cours</option>
-      <option value="perfect">100 % / Maîtrisés</option>
-      <option value="none">Aucun succès débloqué</option>
-      <option value="all">Tous les jeux avec succès</option>
-      <option value="diag">⚠ Diagnostic : jeux Steam sans succès récupérés</option>
-    </select>
-    <select id="fPlatform"><option value="all">Toutes les plateformes</option></select>
-    <select id="fSort">
-      <option value="recent">Activité récente</option>
-      <option value="progress">Progression</option>
-      <option value="unlocked">Succès débloqués</option>
-      <option value="total">Nombre de succès</option>
-      <option value="name">Nom</option>
-    </select>
-    <span class="count" id="count"></span>
-  </section>
+    <section class="filters">
+      <input id="q" type="search" placeholder="Rechercher un jeu…" />
+      <div class="seg" id="fSource">
+        <button data-v="all" class="on">Tout</button>
+        <button data-v="steam">Steam</button>
+        <button data-v="ra">RetroAchievements</button>
+      </div>
+      <select id="fStatus">
+        <option value="started">Avec au moins 1 succès</option>
+        <option value="progress">En cours</option>
+        <option value="perfect">100 % / Maîtrisés</option>
+        <option value="none">Aucun succès débloqué</option>
+        <option value="all">Tous les jeux avec succès</option>
+        <option value="diag">⚠ Diagnostic : jeux Steam sans succès récupérés</option>
+      </select>
+      <select id="fPlatform"><option value="all">Toutes les plateformes</option></select>
+      <select id="fSort">
+        <option value="recent">Activité récente</option>
+        <option value="progress">Progression</option>
+        <option value="unlocked">Succès débloqués</option>
+        <option value="total">Nombre de succès</option>
+        <option value="name">Nom</option>
+      </select>
+      <span class="count" id="count"></span>
+    </section>
 
-  <main id="grid" class="grid"></main>
-  <div id="empty" class="empty hidden"></div>
+    <main id="grid" class="grid"></main>
+    <div id="empty" class="empty hidden"></div>
+  </div>
+
+  <!-- Chronologie -->
+  <div id="viewTimeline" class="hidden">
+    <section class="stats" id="tlStats"></section>
+    <section class="cal-wrap">
+      <div class="cal-head">
+        <select id="tlYear"></select>
+        <span class="cal-info" id="tlDayInfo"></span>
+        <span class="cal-legend">Moins <i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i> Plus</span>
+      </div>
+      <div id="tlCal" class="cal"></div>
+    </section>
+    <section class="filters">
+      <input id="tlQ" type="search" placeholder="Rechercher un jeu…" />
+      <div class="seg" id="tlSource">
+        <button data-v="all" class="on">Tout</button>
+        <button data-v="steam">Steam</button>
+        <button data-v="ra">RetroAchievements</button>
+      </div>
+      <select id="tlPlatform"><option value="all">Toutes les plateformes</option></select>
+      <label class="check inline"><input id="tlDone" type="checkbox" /> Seulement les jeux terminés ce jour-là</label>
+      <span class="count" id="tlCount"></span>
+    </section>
+    <main id="tlList" class="tl-list"></main>
+    <div id="tlMore" class="tl-more"></div>
+    <div id="tlEmpty" class="empty hidden"></div>
+  </div>
 
   <!-- Détail d'un jeu -->
   <div id="drawer" class="drawer hidden">
@@ -61,10 +95,18 @@
     <aside class="drawer-panel">
       <button class="close" data-close>✕</button>
       <div id="drawerHead"></div>
-      <div class="seg small" id="dFilter">
-        <button data-v="all" class="on">Tous</button>
-        <button data-v="done">Débloqués</button>
-        <button data-v="locked">Verrouillés</button>
+      <div class="seg small set-picker hidden" id="dSets"></div>
+      <div class="drawer-tools">
+        <div class="seg small" id="dFilter">
+          <button data-v="all" class="on">Tous</button>
+          <button data-v="done">Débloqués</button>
+          <button data-v="locked">Verrouillés</button>
+        </div>
+        <div class="seg small" id="dMissing">
+          <span class="lbl">Manquants :</span>
+          <button data-v="bottom">en bas</button>
+          <button data-v="top">en haut</button>
+        </div>
       </div>
       <div id="drawerList" class="ach-list"></div>
     </aside>
@@ -74,31 +116,142 @@
   <div id="settings" class="modal hidden">
     <div class="modal-card">
       <h2>Réglages</h2>
-      <fieldset>
-        <legend><span class="tag steam">Steam</span></legend>
-        <label>Clé API Web Steam
-          <input id="sKey" type="password" autocomplete="off" />
-        </label>
-        <p class="hint">À récupérer sur <a href="https://steamcommunity.com/dev/apikey" target="_blank">steamcommunity.com/dev/apikey</a> (mets « localhost » comme domaine).</p>
-        <label>Ton profil Steam
-          <input id="sId" type="text" placeholder="SteamID64, lien de profil ou pseudo personnalisé" />
-        </label>
-        <p class="hint">Dans Steam → Profil → Modifier → Confidentialité, mets <b>Détails des jeux</b> en <b>Public</b>.</p>
-        <label>Jeux manquants à ajouter (un par ligne)
-          <textarea id="sExtra" rows="5" placeholder="100 Funny Cats&#10;https://store.steampowered.com/app/1234567/...&#10;1234567"></textarea>
-        </label>
-        <p class="hint">Steam oublie parfois des jeux dans sa liste. Mets ici leur nom, leur lien du magasin ou leur appid.</p>
-      </fieldset>
-      <fieldset>
-        <legend><span class="tag ra">RetroAchievements</span></legend>
-        <label>Nom d'utilisateur
-          <input id="rUser" type="text" />
-        </label>
-        <label>Clé API Web
-          <input id="rKey" type="password" autocomplete="off" />
-        </label>
-        <p class="hint">Dans <a href="https://retroachievements.org/settings" target="_blank">retroachievements.org/settings</a>, rubrique « Clé API Web ».</p>
-      </fieldset>
+      <div class="seg small stabs" id="sTabs">
+        <button data-v="accounts" class="on">Comptes</button>
+        <button data-v="discord">Discord</button>
+        <button data-v="obs">Overlay OBS</button>
+        <button data-v="twitch">Twitch</button>
+        <button data-v="general">Général</button>
+      </div>
+
+      <div class="spane" data-pane="accounts">
+        <fieldset>
+          <legend><span class="tag steam">Steam</span></legend>
+          <label>Clé API Web Steam
+            <input id="sKey" type="password" autocomplete="off" />
+          </label>
+          <p class="hint">À récupérer sur <a href="https://steamcommunity.com/dev/apikey" target="_blank">steamcommunity.com/dev/apikey</a> (mets « localhost » comme domaine).</p>
+          <label>Ton profil Steam
+            <input id="sId" type="text" placeholder="SteamID64, lien de profil ou pseudo personnalisé" />
+          </label>
+          <p class="hint">Dans Steam → Profil → Modifier → Confidentialité, mets <b>Détails des jeux</b> en <b>Public</b>.</p>
+          <label>Jeux manquants à ajouter (un par ligne)
+            <textarea id="sExtra" rows="5" placeholder="100 Funny Cats&#10;https://store.steampowered.com/app/1234567/...&#10;1234567"></textarea>
+          </label>
+          <p class="hint">Steam oublie parfois des jeux dans sa liste. Mets ici leur nom, leur lien du magasin ou leur appid.</p>
+        </fieldset>
+        <fieldset>
+          <legend><span class="tag ra">RetroAchievements</span></legend>
+          <label>Nom d'utilisateur
+            <input id="rUser" type="text" />
+          </label>
+          <label>Clé API Web
+            <input id="rKey" type="password" autocomplete="off" />
+          </label>
+          <p class="hint">Dans <a href="https://retroachievements.org/settings" target="_blank">retroachievements.org/settings</a>, rubrique « Clé API Web ».</p>
+        </fieldset>
+      </div>
+
+      <div class="spane hidden" data-pane="discord">
+        <fieldset>
+          <legend><span class="tag discord">Discord</span></legend>
+          <label>URL du webhook
+            <span class="row">
+              <input id="dHook" type="password" autocomplete="off" placeholder="https://discord.com/api/webhooks/…" />
+              <button class="btn" id="dTest" type="button">Envoyer un test</button>
+            </span>
+          </label>
+          <p class="hint" id="dTestMsg">Salon Discord → Modifier le salon → Intégrations → Webhooks → Nouveau webhook → Copier l'URL. Le test envoie la preuve de ton dernier jeu terminé.</p>
+          <label>Nom affiché dans les annonces
+            <input id="dName" type="text" placeholder="Blanche" />
+          </label>
+          <label class="check"><input id="dAuto" type="checkbox" /> Annoncer automatiquement les jeux terminés</label>
+          <label class="check"><input id="dBeaten" type="checkbox" /> Annoncer aussi les jeux battus (RetroAchievements)</label>
+          <p class="hint">Seule la fenêtre de Palmarès est capturée, jamais ton écran.</p>
+        </fieldset>
+      </div>
+
+      <div class="spane hidden" data-pane="obs">
+        <div class="obs-top">
+          <fieldset>
+            <legend>Serveur des sources OBS</legend>
+            <div class="grid3">
+              <label class="check"><input id="obsOn" type="checkbox" /> Activé (accessible seulement depuis ce PC)</label>
+              <label>Port <input id="obsPort" type="number" min="1024" max="65535" /></label>
+              <label>Jeu suivi
+                <select id="obsSource">
+                  <option value="auto">Auto (le plus récent)</option>
+                  <option value="steam">Steam seulement</option>
+                  <option value="ra">RetroAchievements seulement</option>
+                </select>
+              </label>
+            </div>
+            <label class="check"><input id="obsAutoSet" type="checkbox" /> Jeux RA à plusieurs sets : basculer automatiquement sur le set où je viens de débloquer un succès</label>
+            <p class="hint" id="obsStatus"></p>
+          </fieldset>
+          <fieldset>
+            <legend>Fichiers texte, focus et thème</legend>
+            <label class="check"><input id="obsTxt" type="checkbox" /> Écrire aussi les infos dans des fichiers .txt (sources « Texte » OBS)</label>
+            <div class="row"><input id="obsTxtDir" type="text" readonly placeholder="Choisis un dossier…" /><button class="btn" id="obsTxtPick" type="button">Choisir…</button></div>
+            <p class="hint">Mêmes sous-dossiers que Retro Achievement Tracker (alerts, focus, game-info, last-five, user-info) : choisis son dossier <code>stream-labels</code> pour réutiliser tes scènes.</p>
+            <label>Raccourci « succès suivant en focus » (vide = aucun)
+              <input id="obsShortcut" type="text" placeholder="ex. Ctrl+Alt+F" />
+            </label>
+            <div class="row"><button class="btn" id="obsExport" type="button">Exporter mes réglages…</button><button class="btn" id="obsImport" type="button">Importer…</button></div>
+          </fieldset>
+        </div>
+        <div class="obs-editor">
+          <nav id="obsModules" class="obs-modules"></nav>
+          <div id="obsForm" class="obs-form"></div>
+          <div class="obs-side">
+            <div class="obs-url"><input id="obsUrl" type="text" readonly /><button class="btn" id="obsCopy" type="button">Copier l'URL</button><button class="btn" id="obsOpen" type="button">Ouvrir</button></div>
+            <div class="row" id="obsTests"></div>
+            <div class="obs-preview" id="obsPreview"><iframe id="obsFrame" title="Aperçu"></iframe></div>
+            <p class="hint" id="obsSize"></p>
+          </div>
+        </div>
+        <p class="hint">Les réglages OBS s'appliquent immédiatement dans OBS, sans recharger les sources (pas besoin d'« Enregistrer »).</p>
+      </div>
+
+      <div class="spane hidden" data-pane="twitch">
+        <fieldset>
+          <legend><span class="tag twitch">Twitch</span></legend>
+          <label class="check"><input id="tOn" type="checkbox" /> Répondre aux commandes dans mon chat Twitch</label>
+          <label>Client ID de ton appli Twitch
+            <input id="tClient" type="text" autocomplete="off" placeholder="Créée sur dev.twitch.tv, type de client « Public »" />
+          </label>
+          <p class="hint">Sur <a href="https://dev.twitch.tv/console/apps" target="_blank">dev.twitch.tv/console/apps</a> : « Enregistrer votre application », URL de redirection <code>http://localhost</code>, catégorie « Chat Bot », type de client <b>Public</b>, puis copie le Client ID.</p>
+          <div class="twitch-acc">
+            <div><b>Ta chaîne</b> <span id="tMain" class="muted"></span></div>
+            <button class="btn" id="tMainBtn" type="button">Se connecter à Twitch</button>
+          </div>
+          <div class="twitch-acc">
+            <div><b>Compte bot</b> (facultatif) <span id="tBot" class="muted"></span></div>
+            <button class="btn" id="tBotBtn" type="button">Connecter un bot</button>
+          </div>
+          <p class="hint">Pour le bot : ouvre le lien d'activation dans une fenêtre de navigation privée et connecte-toi avec le compte du bot.</p>
+          <div id="tCode" class="twitch-code hidden"></div>
+          <label class="check"><input id="tUseBot" type="checkbox" /> Répondre avec le compte bot (sinon avec ton compte)</label>
+          <p class="hint" id="tStatus"></p>
+          <div class="grid2">
+            <label>Cooldown par commande (s) <input id="tCd" type="number" min="0" /></label>
+            <label>Cooldown par viewer (s) <input id="tUserCd" type="number" min="0" /></label>
+          </div>
+          <div id="tCmds"></div>
+          <label class="check"><input id="tAnnounce" type="checkbox" /> Annoncer aussi dans le chat quand je termine un jeu</label>
+          <label>Message d'annonce <input id="tAnnounceTpl" type="text" /></label>
+          <p class="hint">Variables : <code>{jeu}</code> <code>{plateforme}</code> <code>{debloques}</code> <code>{total}</code> <code>{pourcent}</code> <code>{points}</code> <code>{hc}</code> <code>{badge}</code> · stats : <code>{succes_steam}</code> <code>{succes_ra}</code> <code>{succes_total}</code> <code>{jeux_termines}</code> <code>{jeux_100_steam}</code> <code>{jeux_maitrises}</code> <code>{points_ra}</code> · succès : <code>{succes}</code> <code>{description}</code> <code>{rarete}</code> <code>{date}</code>. Un passage entre crochets, comme <code>[ · {points}]</code>, n'est affiché que si ses variables ont une valeur. Les commandes tapées depuis le compte de la chaîne ignorent les cooldowns.</p>
+        </fieldset>
+      </div>
+
+      <div class="spane hidden" data-pane="general">
+        <fieldset>
+          <legend>Général</legend>
+          <label class="check"><input id="gTray" type="checkbox" /> Fermer la fenêtre réduit Palmarès dans la zone de notification (la détection continue)</label>
+          <label class="check"><input id="gLogin" type="checkbox" /> Lancer Palmarès au démarrage de Windows (en arrière-plan)</label>
+        </fieldset>
+      </div>
+
       <p class="error hidden" id="sErr"></p>
       <div class="modal-actions">
         <button class="btn" id="sCancel">Annuler</button>
@@ -109,6 +262,10 @@
 
   <div id="toast" class="toast hidden"></div>
 
+  <script src="format.js"></script>
+  <script src="detail.js"></script>
   <script src="app.js"></script>
+  <script src="chrono.js"></script>
+  <script src="obs-editor.js"></script>
 </body>
 </html>

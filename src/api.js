@@ -116,21 +116,7 @@ async function syncSteam(cfg, prev, full, onProgress) {
     4,
     async (g) => {
       try {
-        const d = await getJson(
-          `${STEAM}/ISteamUserStats/GetPlayerAchievements/v1/?key=${enc(cfg.steamKey)}&steamid=${cfg.steamId}&appid=${g.appid}&l=french`
-        );
-        const ach = (d.playerstats && d.playerstats.achievements) || [];
-        g.achievements = ach.map((a) => ({
-          api: a.apiname,
-          done: a.achieved === 1,
-          time: a.unlocktime || 0,
-          name: a.name,
-          desc: a.description,
-        }));
-        g.total = ach.length;
-        g.unlocked = g.achievements.filter((a) => a.done).length;
-        g.lastUnlock = g.achievements.reduce((m, a) => Math.max(m, a.time), 0);
-        delete g.error;
+        await steamAchievements(cfg, g);
       } catch (e) {
         if (e.status === 400 && !(g.playtime > 0 && e.body && !/no stats/i.test(e.body))) {
           // Jeu sans succès
@@ -142,8 +128,8 @@ async function syncSteam(cfg, prev, full, onProgress) {
           if (e.status === 403) privateErr++;
           g.error = e.message;
         }
+        g.checked = Date.now();
       }
-      g.checked = Date.now();
     },
     (done, total) => onProgress && onProgress(done, total)
   );
@@ -152,25 +138,67 @@ async function syncSteam(cfg, prev, full, onProgress) {
     throw new Error('Steam refuse l\'accès aux succès : mets « Détails des jeux » en Public');
   }
   const failed = Object.values(games).filter((g) => g.error).length;
-  return { games, failed, owned: list.length };
+  return { games, failed };
 }
 
-async function steamDetail(cfg, game) {
+// Recharge les succès d'un jeu Steam (modifie g)
+async function steamAchievements(cfg, g, tries) {
+  const d = await getJson(
+    `${STEAM}/ISteamUserStats/GetPlayerAchievements/v1/?key=${enc(cfg.steamKey)}&steamid=${cfg.steamId}&appid=${g.appid}&l=french`,
+    tries
+  );
+  const ach = (d.playerstats && d.playerstats.achievements) || [];
+  g.achievements = ach.map((a) => ({
+    api: a.apiname,
+    done: a.achieved === 1,
+    time: a.unlocktime || 0,
+    name: a.name,
+    desc: a.description,
+  }));
+  g.total = ach.length;
+  g.unlocked = g.achievements.filter((a) => a.done).length;
+  g.lastUnlock = g.achievements.reduce((m, a) => Math.max(m, a.time), 0);
+  g.checked = Date.now();
+  delete g.error;
+}
+
+// Jeu Steam en cours (null si pas en jeu)
+async function steamNowPlaying(cfg) {
+  const d = await getJson(`${STEAM}/ISteamUser/GetPlayerSummaries/v2/?key=${enc(cfg.steamKey)}&steamids=${cfg.steamId}`, 2);
+  const p = d.response && d.response.players && d.response.players[0];
+  const appid = p && Number(p.gameid);
+  // Les raccourcis « jeu non-Steam » ont un gameid 64 bits sans succès
+  if (!appid || appid > 0xffffffff) return null;
+  return { appid, name: p.gameextrainfo || null };
+}
+
+// Définitions des succès d'un jeu (nom, icônes) + rareté globale ; ok = false si Steam n'a rien répondu
+async function steamSchema(cfg, appid) {
   const [schema, pct] = await Promise.all([
-    getJson(`${STEAM}/ISteamUserStats/GetSchemaForGame/v2/?key=${enc(cfg.steamKey)}&appid=${game.appid}&l=french`).catch(() => null),
-    getJson(`${STEAM}/ISteamUserStats/GetGlobalAchievementPercentagesForApp/v2/?gameid=${game.appid}`).catch(() => null),
+    getJson(`${STEAM}/ISteamUserStats/GetSchemaForGame/v2/?key=${enc(cfg.steamKey)}&appid=${appid}&l=french`).catch(() => null),
+    getJson(`${STEAM}/ISteamUserStats/GetGlobalAchievementPercentagesForApp/v2/?gameid=${appid}`).catch(() => null),
   ]);
   const rarity = {};
   for (const a of (pct && pct.achievementpercentages && pct.achievementpercentages.achievements) || []) {
     rarity[a.name] = Number(a.percent);
   }
-  const mine = new Map((game.achievements || []).map((a) => [a.api, a]));
   const defs = (schema && schema.game && schema.game.availableGameStats && schema.game.availableGameStats.achievements) || [];
+  return { defs, rarity, ok: !!schema };
+}
+
+async function steamDetail(cfg, game) {
+  return steamMerge(game, await steamSchema(cfg, game.appid));
+}
+
+// Liste complète des succès d'un jeu Steam : schéma (déjà téléchargé) + progression du joueur
+function steamMerge(game, { defs, rarity }) {
+  const mine = new Map((game.achievements || []).map((a) => [a.api, a]));
 
   const source = defs.length ? defs : [...mine.values()].map((a) => ({ name: a.api, displayName: a.name, description: a.desc }));
   return source.map((d) => {
     const p = mine.get(d.name) || {};
     return {
+      api: d.name,
       name: d.displayName || p.name || d.name,
       desc: d.description || p.desc || (d.hidden ? 'Succès caché' : ''),
       hidden: d.hidden === 1,
@@ -181,6 +209,20 @@ async function steamDetail(cfg, game) {
       pct: rarity[d.name] != null ? rarity[d.name] : null,
     };
   });
+}
+
+// Infos du magasin Steam (développeur, éditeur, genre, date de sortie)
+async function steamStore(appid) {
+  const d = await getJson(`https://store.steampowered.com/api/appdetails?appids=${appid}&l=french&cc=FR`, 2);
+  const x = d[appid] && d[appid].success ? d[appid].data : null;
+  if (!x) return {};
+  return {
+    developer: (x.developers || []).join(', '),
+    publisher: (x.publishers || []).join(', '),
+    genre: (x.genres || []).map((g) => g.description).join(', '),
+    released: (x.release_date && x.release_date.date) || '',
+    header: x.header_image || null, // l'URL « header.jpg » devinée ne marche pas pour tous les jeux récents
+  };
 }
 
 // Lignes : appid, lien du magasin Steam, ou nom du jeu
@@ -233,6 +275,7 @@ async function raProfile(cfg) {
       points: d.TotalPoints || 0,
       softPoints: d.TotalSoftcorePoints || 0,
       truePoints: d.TotalTruePoints || 0,
+      memberSince: raDate(d.MemberSince),
       url: `https://retroachievements.org/user/${enc(cfg.raUser)}`,
     };
   } catch {
@@ -260,6 +303,7 @@ async function syncRA(cfg, onProgress) {
         gameId: g.GameID,
         title: g.Title,
         console: g.ConsoleName,
+        consoleId: g.ConsoleID || null,
         icon: g.ImageIcon ? RA_MEDIA + g.ImageIcon : null,
         total: g.MaxPossible || 0,
         unlocked: g.NumAwarded || 0,
@@ -275,25 +319,119 @@ async function syncRA(cfg, onProgress) {
   return out;
 }
 
+const AWARD_RANK = { 'beaten-softcore': 1, 'beaten-hardcore': 1, completed: 2, mastered: 3 };
+
+// Image RA : null si le chemin est vide ou pointe vers l'image par défaut « No Screenshot Found »
+// (RA la renvoie comme jaquette pour les subsets : /Images/000002.png, parfois 000001.png)
+const raImage = (p) => (!p || /^\/Images\/00000[0-2]\.png$/i.test(p) ? null : RA_MEDIA + p);
+
 async function raDetail(cfg, gameId) {
-  const d = await getJson(`${RA}/API_GetGameInfoAndUserProgress.php?g=${gameId}&u=${enc(cfg.raUser)}&y=${enc(cfg.raKey)}`);
+  const d = await getJson(`${RA}/API_GetGameInfoAndUserProgress.php?g=${enc(gameId)}&u=${enc(cfg.raUser)}&y=${enc(cfg.raKey)}&a=1`);
   const players = d.NumDistinctPlayers || d.NumDistinctPlayersCasual || 0;
   const list = Object.values(d.Achievements || {}).sort((a, b) => (a.DisplayOrder - b.DisplayOrder) || (a.ID - b.ID));
+  const achievements = list.map((a) => ({
+    id: a.ID,
+    name: a.Title,
+    desc: a.Description,
+    icon: `${RA_MEDIA}/Badge/${a.BadgeName}.png`,
+    iconLocked: `${RA_MEDIA}/Badge/${a.BadgeName}_lock.png`,
+    done: !!(a.DateEarned || a.DateEarnedHardcore),
+    hardcore: !!a.DateEarnedHardcore,
+    time: raDate(a.DateEarnedHardcore || a.DateEarned),
+    pct: players ? (a.NumAwarded / players) * 100 : null,
+    points: a.Points,
+    trueRatio: a.TrueRatio || 0,
+    type: a.type || a.Type || null,
+  }));
+  const total = d.NumAchievements || achievements.length;
+  const unlocked = d.NumAwardedToUser != null ? d.NumAwardedToUser : achievements.filter((a) => a.done).length;
+  const unlockedHc = d.NumAwardedToUserHardcore != null ? d.NumAwardedToUserHardcore : achievements.filter((a) => a.hardcore).length;
+  // Le badge peut arriver avec un léger retard côté RA : on le déduit aussi des compteurs
+  let award = d.HighestAwardKind || null;
+  const computed = total && unlockedHc === total ? 'mastered' : total && unlocked === total ? 'completed' : null;
+  if (computed && (AWARD_RANK[computed] || 0) > (AWARD_RANK[award] || 0)) award = computed;
   return {
-    boxArt: d.ImageBoxArt ? RA_MEDIA + d.ImageBoxArt : null,
-    achievements: list.map((a) => ({
-      name: a.Title,
-      desc: a.Description,
-      icon: `${RA_MEDIA}/Badge/${a.BadgeName}.png`,
-      iconLocked: `${RA_MEDIA}/Badge/${a.BadgeName}_lock.png`,
-      done: !!(a.DateEarned || a.DateEarnedHardcore),
-      hardcore: !!a.DateEarnedHardcore,
-      time: raDate(a.DateEarnedHardcore || a.DateEarned),
-      pct: players ? (a.NumAwarded / players) * 100 : null,
-      points: a.Points,
-      type: a.type || null,
-    })),
+    boxArt: raImage(d.ImageBoxArt),
+    achievements,
+    info: { developer: d.Developer || '', publisher: d.Publisher || '', genre: d.Genre || '', released: d.Released || '' },
+    summary: {
+      gameId: Number(gameId),
+      title: d.Title,
+      console: d.ConsoleName,
+      consoleId: d.ConsoleID || null,
+      parentId: d.ParentGameID || null, // subset : identifiant du jeu principal
+      icon: d.ImageIcon ? RA_MEDIA + d.ImageIcon : null,
+      total,
+      unlocked,
+      unlockedHc,
+      lastUnlock: achievements.reduce((m, a) => Math.max(m, a.time), 0),
+      award,
+    },
   };
 }
 
-module.exports = { resolveExtraApps, resolveSteamId, steamProfile, syncSteam, steamDetail, raProfile, syncRA, raDetail, raDate };
+// Stats du joueur RA : rang, points, true points, récompenses
+async function raUserStats(cfg) {
+  const [s, aw] = await Promise.all([
+    getJson(`${RA}/API_GetUserSummary.php?u=${enc(cfg.raUser)}&y=${enc(cfg.raKey)}&g=0&a=0`, 2),
+    getJson(`${RA}/API_GetUserAwards.php?u=${enc(cfg.raUser)}&y=${enc(cfg.raKey)}`, 2).catch(() => ({})),
+  ]);
+  return {
+    rank: s.Rank || null,
+    ranked: s.TotalRanked || null,
+    points: s.TotalPoints || 0,
+    softPoints: s.TotalSoftcorePoints || 0,
+    truePoints: s.TotalTruePoints || 0,
+    awards: aw.TotalAwardsCount || 0,
+    mastered: aw.MasteryAwardsCount || 0,
+    beaten: (aw.BeatenHardcoreAwardsCount || 0) + (aw.BeatenSoftcoreAwardsCount || 0),
+  };
+}
+
+// Succès RA obtenus ces dernières minutes
+async function raRecent(cfg, minutes = 5) {
+  const d = await getJson(`${RA}/API_GetUserRecentAchievements.php?u=${enc(cfg.raUser)}&y=${enc(cfg.raKey)}&m=${minutes}`, 2);
+  return Array.isArray(d) ? d : [];
+}
+
+// Jeux d'une console (sert à trouver les subsets d'un jeu principal, qui ne les liste pas)
+async function raConsoleGames(cfg, consoleId) {
+  const d = await getJson(`${RA}/API_GetGameList.php?u=${enc(cfg.raUser)}&y=${enc(cfg.raKey)}&i=${enc(consoleId)}`);
+  return Array.isArray(d) ? d.map((g) => ({ id: g.ID, title: g.Title, total: g.NumAchievements || 0 })) : [];
+}
+
+// Jeu RA en cours : présence riche mise à jour il y a moins de 5 min (null si pas en jeu)
+async function raNowPlaying(cfg) {
+  const d = await getJson(`${RA}/API_GetUserSummary.php?u=${enc(cfg.raUser)}&y=${enc(cfg.raKey)}&g=0&a=0`, 2);
+  const rp = raDate(d.RichPresenceMsgDate);
+  const online = d.Status === 'Online' || (rp && Date.now() - rp < 5 * 60 * 1000);
+  return online && d.LastGameID ? { gameId: Number(d.LastGameID) } : null;
+}
+
+// Succès RA obtenus entre deux dates (secondes) ; l'API renvoie 500 résultats au maximum
+async function raEarnedBetween(cfg, from, to) {
+  const d = await getJson(`${RA}/API_GetAchievementsEarnedBetween.php?u=${enc(cfg.raUser)}&y=${enc(cfg.raKey)}&f=${from}&t=${to}`);
+  return Array.isArray(d) ? d : [];
+}
+
+module.exports = {
+  resolveExtraApps,
+  resolveSteamId,
+  steamProfile,
+  syncSteam,
+  steamAchievements,
+  steamNowPlaying,
+  steamDetail,
+  raProfile,
+  syncRA,
+  raDetail,
+  raRecent,
+  raConsoleGames,
+  raNowPlaying,
+  raEarnedBetween,
+  raDate,
+  raUserStats,
+  steamSchema,
+  steamMerge,
+  steamStore,
+};

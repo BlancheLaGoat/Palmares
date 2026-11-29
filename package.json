@@ -1,15 +1,16 @@
 {
   "name": "palmares",
   "productName": "Palmarès",
-  "version": "1.0.1",
+  "version": "1.4.2",
   "description": "Tous tes jeux et tes succès Steam + RetroAchievements au même endroit",
   "main": "src/main.js",
   "author": "BlancheLaGoat",
   "license": "MIT",
   "scripts": {
     "start": "electron .",
+    "predist": "node scripts/clean-dist.js",
     "dist": "electron-builder --win",
-    "release": "electron-builder --win --publish always"
+    "postdist": "node scripts/clean-dist.js --after"
   },
   "devDependencies": {
     "electron": "^33.2.0",
@@ -23,18 +24,12 @@
       "package.json"
     ],
     "win": {
-      "target": "nsis"
+      "target": "portable",
+      "icon": "src/assets/icon.ico"
     },
-    "nsis": {
-      "artifactName": "Palmares-Setup-${version}.${ext}"
+    "portable": {
+      "artifactName": "Palmares-${version}.${ext}"
     },
-    "publish": {
-      "provider": "github",
-      "owner": "BlancheLaGoat",
-      "repo": "Palmares"
-    }
-  },
-  "dependencies": {
-    "electron-updater": "^6.8.11"
+    "publish": null
   }
 }
