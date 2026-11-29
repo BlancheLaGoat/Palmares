@@ -186,8 +186,13 @@ input[type=range] { padding: 0; accent-color: var(--accent); }
 .tl-row .badge { font-size: 11px; }
 .tl-more { color: var(--muted); text-align: center; padding: 16px 0 30px; min-height: 20px; }
 
-/* Réglages : onglet OBS (modale élargie) */
-.modal-card.wide { width: min(1400px, 96vw); max-height: 94vh; }
+/* Réglages : même taille pour tous les onglets (celle de l'onglet OBS) */
+.modal-card.wide { width: min(1400px, 96vw); height: 94vh; max-height: 94vh; }
+/* En-tête collé en haut pendant le défilement : titre + Annuler / Enregistrer */
+.modal-head { position: sticky; top: -22px; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  margin: -22px -22px 12px; padding: 16px 22px 12px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.modal-head h2 { margin: 0; }
+.modal-head .stabs { margin: 0 auto 0 8px; }
 .grid3 { display: grid; grid-template-columns: 1.3fr .7fr 1fr; gap: 0 12px; align-items: end; }
 .obs-top { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
 .obs-editor { display: grid; grid-template-columns: 190px minmax(320px, 1fr) minmax(380px, 1.1fr); gap: 14px; align-items: start; }

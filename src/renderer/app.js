@@ -417,6 +417,7 @@ async function saveSettings() {
   if (!res.ok) {
     $('sErr').textContent = res.error;
     $('sErr').classList.remove('hidden');
+    document.querySelector('.modal-card').scrollTop = 0; // l'erreur est juste sous l'en-tête
     return;
   }
   $('settings').classList.add('hidden');
@@ -590,7 +591,6 @@ $('sSave').addEventListener('click', saveSettings);
 $('dTest').addEventListener('click', testDiscord);
 segment('sTabs', (v) => {
   document.querySelectorAll('.spane').forEach((el) => el.classList.toggle('hidden', el.dataset.pane !== v));
-  document.querySelector('.modal-card').classList.toggle('wide', v === 'obs');
   if (v === 'obs' && ob.schema) requestAnimationFrame(sizePreview);
 });
 segment('tabs', (v) => {

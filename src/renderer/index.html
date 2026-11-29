@@ -125,15 +125,23 @@
 
   <!-- Réglages -->
   <div id="settings" class="modal hidden">
-    <div class="modal-card">
-      <h2>Réglages</h2>
-      <div class="seg small stabs" id="sTabs">
-        <button data-v="accounts" class="on">Comptes</button>
-        <button data-v="discord">Discord</button>
-        <button data-v="obs">Overlay OBS</button>
-        <button data-v="twitch">Twitch</button>
-        <button data-v="general">Général</button>
+    <div class="modal-card wide">
+      <!-- En-tête toujours visible : les boutons restent accessibles sans descendre -->
+      <div class="modal-head">
+        <h2>Réglages</h2>
+        <div class="seg small stabs" id="sTabs">
+          <button data-v="accounts" class="on">Comptes</button>
+          <button data-v="discord">Discord</button>
+          <button data-v="obs">Overlay OBS</button>
+          <button data-v="twitch">Twitch</button>
+          <button data-v="general">Général</button>
+        </div>
+        <div class="modal-actions">
+          <button class="btn" id="sCancel">Annuler</button>
+          <button class="btn primary" id="sSave">Enregistrer et synchroniser</button>
+        </div>
       </div>
+      <p class="error hidden" id="sErr"></p>
 
       <div class="spane" data-pane="accounts">
         <fieldset>
@@ -263,11 +271,6 @@
         </fieldset>
       </div>
 
-      <p class="error hidden" id="sErr"></p>
-      <div class="modal-actions">
-        <button class="btn" id="sCancel">Annuler</button>
-        <button class="btn primary" id="sSave">Enregistrer et synchroniser</button>
-      </div>
     </div>
   </div>
 
