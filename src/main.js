@@ -5,6 +5,7 @@ const fs = require('fs');
 const api = require('./api');
 const discord = require('./discord');
 const { createCompletion } = require('./completion');
+const { setupUpdater } = require('./updater');
 const { createTimeline } = require('./timeline');
 const { createSets } = require('./sets');
 const { createLive } = require('./live');
@@ -61,6 +62,7 @@ const detailCache = new Map(); // id -> { at, data }
 let mainWindow = null;
 let tray = null;
 let quitting = false;
+let updater = null; // mises à jour automatiques (voir updater.js)
 let syncing = false;
 
 let timeline = null;
@@ -695,13 +697,16 @@ function updateTrayMenu() {
       ],
     });
   }
+  if (updater && updater.ready()) {
+    items.push({ type: 'separator' }, { label: `Redémarrer pour mettre à jour (${updater.ready()})`, click: () => { quitting = true; updater.install(); } });
+  }
   items.push({ type: 'separator' }, { label: 'Quitter', click: () => { quitting = true; app.quit(); } });
   tray.setContextMenu(Menu.buildFromTemplate(items));
 }
 
 function createTray() {
   tray = new Tray(ICON);
-  tray.setToolTip('Palmarès');
+  tray.setToolTip(`Palmarès ${app.getVersion()}`);
   updateTrayMenu();
   tray.on('click', showWindow);
 }
@@ -787,6 +792,7 @@ if (!app.requestSingleInstanceLock()) {
     hub.refreshUserStats(true);
     twitch.restart(true);
     live.start();
+    updater = setupUpdater({ notify, onReady: updateTrayMenu });
   });
   app.on('will-quit', () => globalShortcut.unregisterAll());
   app.on('window-all-closed', () => app.quit());

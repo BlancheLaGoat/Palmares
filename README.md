@@ -4,11 +4,13 @@ Tous tes jeux et tes succès **Steam** + **RetroAchievements** au même endroit 
 
 ## Installation
 
-Palmarès est un seul fichier : `Palmares-1.4.2.exe` (version portable, rien à installer). Mets-le où tu veux (ex. `Documents\Palmarès`) et double-clique dessus.
+Télécharge `Palmares-Setup-<version>.exe` dans la [dernière release](https://github.com/BlancheLaGoat/Palmares/releases/latest) et lance-le.
 
-**Avertissement Windows SmartScreen** : l'exe n'est pas signé, Windows affiche donc « Windows a protégé votre ordinateur » au premier lancement. Clique sur **Informations complémentaires → Exécuter quand même**.
+**Avertissement Windows SmartScreen** : l'installateur n'est pas signé, Windows affiche donc « Windows a protégé votre ordinateur ». Clique sur **Informations complémentaires → Exécuter quand même**.
 
-> Si tu actives « Lancer au démarrage de Windows », ne déplace plus l'exe ensuite (ou décoche/recoche l'option après l'avoir déplacé).
+**Mises à jour automatiques** : Palmarès vérifie les nouvelles versions au démarrage puis toutes les 6 h, les télécharge en arrière-plan et les installe quand tu le quittes. Pour installer tout de suite : clic droit sur l'icône de notification → **Redémarrer pour mettre à jour**.
+
+> **Tu avais l'ancienne version portable (`Palmares-1.4.2.exe` ou avant)** : installe la nouvelle version, puis supprime l'ancien exe. Tes réglages, ton cache et tes annonces sont gardés (ils sont dans `%APPDATA%\Palmarès`). Si tu utilisais « Lancer au démarrage de Windows », ouvre les réglages et clique sur **Enregistrer** pour que Windows lance la version installée.
 
 ## Configuration (⚙ Réglages)
 
@@ -128,5 +130,7 @@ Config, cache et chronologie dans `%APPDATA%\Palmarès\` (`config.json`, `cache.
 ```bash
 npm install
 npm start       # lancer depuis les sources
-npm run dist    # construit dist/Palmares-<version>.exe (seul fichier produit)
+npm test        # tests
+npm run dist    # construit dist/Palmares-Setup-<version>.exe (+ latest.yml) sans publier
+npm run release # construit et publie la release GitHub (GH_TOKEN requis) : les applis installées se mettent à jour
 ```
