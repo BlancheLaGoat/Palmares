@@ -136,6 +136,11 @@ html.proof-page::-webkit-scrollbar { display: none; }
 .proof .dhead h2 { font-size: 24px; padding-right: 0; }
 .proof-title { margin-top: 20px; font-weight: 600; color: var(--muted); }
 .proof-foot { margin-top: 16px; color: var(--muted); font-size: 12px; text-align: right; }
+/* Preuve en grille (20 succès et plus) : badges hardcore avec un liseré doré */
+.proof-grid { display: grid; margin-top: 12px; }
+.proof-grid img { display: block; border-radius: 6px; background: var(--panel2); object-fit: cover; box-sizing: border-box; }
+.proof-grid img.hc { border: 2px solid var(--ra); }
+.proof-grid img.broken { visibility: hidden; }
 img.broken { visibility: hidden; }
 
 /* Onglets */

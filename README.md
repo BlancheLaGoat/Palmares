@@ -54,7 +54,7 @@ Un temps marqué d'une * est ton temps de jeu total : le jeu a été terminé av
 
 **Temps des 100 % (Steam)** : Steam met souvent à jour le temps de jeu à la fin de la session. Palmarès relève donc le temps d'un jeu fini à 100 % 10 min après que tu as arrêté d'y jouer (ou à la synchro suivante), puis l'affiche dans les onglets Temps. L'annonce Discord automatique, envoyée tout de suite, garde le temps de jeu connu à ce moment-là.
 
-La preuve est une capture de la page du jeu dans Palmarès (jaquette, badge, pseudo, date du dernier succès, liste des succès débloqués). Elle est rendue dans une fenêtre invisible de l'appli : **ton écran, tes autres fenêtres et ton chat ne sont jamais capturés**. Si la liste est très longue, elle est découpée en 4 images au maximum.
+La preuve est une capture de la page du jeu dans Palmarès (jaquette, badge, pseudo, date du dernier succès, liste des succès débloqués). Elle est rendue dans une fenêtre invisible de l'appli : **ton écran, tes autres fenêtres et ton chat ne sont jamais capturés**. À partir de 20 succès, la liste est remplacée par une grille de tous les badges débloqués (liseré doré = hardcore) : la preuve tient sur une seule image, lisible sur Discord.
 
 ## Ajouter Palmarès dans OBS
 
