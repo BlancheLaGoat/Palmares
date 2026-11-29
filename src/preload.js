@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld('api', {
   sendProof: (id) => ipcRenderer.invoke('discord:send', id),
   testDiscord: (url, name) => ipcRenderer.invoke('discord:test', { url, name }),
   timeline: () => ipcRenderer.invoke('timeline:get'),
+  timesList: () => ipcRenderer.invoke('times:list'),
   obsGet: () => ipcRenderer.invoke('obs:get'),
   obsFonts: () => ipcRenderer.invoke('obs:fonts'),
   obsUpdate: (patch) => ipcRenderer.invoke('obs:update', patch),

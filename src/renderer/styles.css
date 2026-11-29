@@ -228,3 +228,22 @@ input[type=range] { padding: 0; accent-color: var(--accent); }
 /* Fiche du jeu : filtres et ordre des succès manquants */
 .drawer-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .seg .lbl { color: var(--muted); font-size: 13px; padding: 0 4px 0 10px; align-self: center; }
+
+/* ---------- Temps : toi / médiane RA (fiche et onglet Temps) ---------- */
+#dView { margin: 4px 0 10px; }
+table.times { border-collapse: collapse; margin: 6px 0; }
+table.times th, table.times td { padding: 8px 14px; text-align: left; border-bottom: 1px solid var(--line); }
+table.times thead th { color: var(--muted); font-size: 12px; font-weight: 600; }
+table.times tbody th { font-weight: 500; }
+table.times .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.times .faster { color: var(--good); font-weight: 600; }
+table.times .slower { color: #fb923c; font-weight: 600; }
+table.times sup, .times-note sup { color: var(--muted); }
+.muted { color: var(--muted); }
+.times-note { color: var(--muted); font-size: 12px; margin: 6px 0 0; }
+.times-wrap { padding: 16px 20px; }
+.times-summary { color: var(--muted); margin: 0 0 8px; }
+.times-summary b { color: var(--good); }
+table.times.big { width: 100%; }
+table.times.big tbody tr { cursor: pointer; }
+table.times.big tbody tr:hover { background: var(--panel2); }

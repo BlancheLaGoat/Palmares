@@ -1,7 +1,7 @@
 {
   "name": "palmares",
   "productName": "Palmarès",
-  "version": "1.6.2",
+  "version": "1.7.0",
   "description": "Tous tes jeux et tes succès Steam + RetroAchievements au même endroit",
   "main": "src/main.js",
   "author": "BlancheLaGoat",

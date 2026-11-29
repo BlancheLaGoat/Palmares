@@ -16,6 +16,7 @@
     <div class="seg tabs" id="tabs">
       <button data-v="games" class="on">Jeux</button>
       <button data-v="timeline">Chronologie</button>
+      <button data-v="times">Temps</button>
     </div>
     <div class="profiles" id="profiles"></div>
     <div class="actions">
@@ -89,6 +90,11 @@
     <div id="tlEmpty" class="empty hidden"></div>
   </div>
 
+  <!-- Temps : jeux terminés, ton temps et la médiane RA -->
+  <div id="viewTimes" class="hidden">
+    <main id="timesList" class="times-wrap"></main>
+  </div>
+
   <!-- Détail d'un jeu -->
   <div id="drawer" class="drawer hidden">
     <div class="drawer-backdrop" data-close></div>
@@ -96,7 +102,12 @@
       <button class="close" data-close>✕</button>
       <div id="drawerHead"></div>
       <div class="seg small set-picker hidden" id="dSets"></div>
-      <div class="drawer-tools">
+      <div class="seg small" id="dView">
+        <button data-v="ach" class="on">Succès</button>
+        <button data-v="times">Temps</button>
+      </div>
+      <div id="drawerTimes" class="hidden"></div>
+      <div class="drawer-tools" id="dTools">
         <div class="seg small" id="dFilter">
           <button data-v="all" class="on">Tous</button>
           <button data-v="done">Débloqués</button>
@@ -266,6 +277,7 @@
   <script src="detail.js"></script>
   <script src="app.js"></script>
   <script src="chrono.js"></script>
+  <script src="times.js"></script>
   <script src="obs-editor.js"></script>
 </body>
 </html>

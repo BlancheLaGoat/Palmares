@@ -50,24 +50,53 @@
     return m ? `médiane pour ${MEDIAN_VERBS[key]} : ${fmtDuration(m)}` : '';
   };
 
-  // Jeu pas encore terminé : « Médianes : battre 1 h 09 · maîtriser 1 h 25 » (hc : battre / maîtriser en hardcore)
-  const goalMediansText = (medians, hc) => {
-    const parts = [['beaten', hc ? 'beatenHc' : 'beaten'], [hc ? 'mastered' : 'completed']]
-      .map(([key]) => [key, pickMedian(medians, key, hc)])
-      .filter(([, m]) => m)
-      .map(([key, m]) => `${MEDIAN_VERBS[key]} ${fmtDuration(m)}`);
-    return parts.length ? `Médianes : ${parts.join(' · ')}` : '';
-  };
-
-  // « Maîtrisé en 35 min (médiane : 1 h 25) » ; '' si ce temps n'est pas connu
+  // « Maîtrisé en 35 min (médiane : 1 h 25) » (annonces Discord) ; '' si ce temps n'est pas connu
   const timeText = (key, times, medians) => {
     if (!times || !(times[key] > 0)) return '';
     const median = medianOf(key, times, medians);
     return `${TIME_LABELS[key]} en ${fmtDuration(times[key])}${median ? ` (médiane : ${fmtDuration(median)})` : ''}`;
   };
-  const timesText = (times, medians) => Object.keys(TIME_LABELS).map((k) => timeText(k, times, medians)).filter(Boolean);
 
-  const lib = { fmt, fmtPct, ptsUnit, fmtPts, fmtProgress, fmtDuration, timeText, timesText, AWARD_TIME_KEY, awardMedianText, goalMediansText };
+  // ---------- Tableaux « Temps » (fiche d'un jeu et onglet Temps) ----------
+  // you : secondes ou null ; approx : temps de jeu total (jeu terminé avant que Palmarès fige les temps)
+  // median : médiane RA en secondes ou null
+
+  // Lignes de l'onglet Temps d'une fiche. data : { playtime (s, RA), medians } de la fiche, ou null
+  const timeRows = (g, data) => {
+    const times = g.times || {};
+    if (g.source === 'steam') {
+      if (times.perfect > 0) return [{ label: '100 %', you: times.perfect, approx: false, median: null }];
+      const you = g.award && g.playtime > 0 ? g.playtime * 60 : null;
+      return [{ label: '100 %', you, approx: !!you, median: null }];
+    }
+    const hc = !(g.unlocked > 0 && !g.unlockedHc); // softcore seulement si on n'a que des succès softcore
+    const reached = AWARD_TIME_KEY[g.award];
+    const playtime = data && data.playtime > 0 ? data.playtime : null;
+    return ['beaten', hc ? 'mastered' : 'completed'].map((key) => {
+      const frozen = times[key] > 0 ? times[key] : null;
+      const you = frozen || (key === reached && !Object.keys(times).length ? playtime : null);
+      return {
+        label: MEDIAN_VERBS[key].charAt(0).toUpperCase() + MEDIAN_VERBS[key].slice(1),
+        you,
+        approx: !frozen && !!you,
+        median: pickMedian(data && data.medians, key, hc),
+      };
+    });
+  };
+
+  // Ligne d'un jeu terminé dans l'onglet Temps. playtime : temps de jeu total en secondes
+  const summaryTime = (g, playtime, medians) => {
+    const key = AWARD_TIME_KEY[g.award];
+    const frozen = g.times && g.times[key] > 0 ? g.times[key] : null;
+    const you = frozen || (playtime > 0 ? playtime : null);
+    const median = g.source === 'ra' ? pickMedian(medians, key, g.award === 'beaten-hardcore' || !!(g.times && g.times.beatenHc)) : null;
+    return { you, approx: !frozen && !!you, median };
+  };
+
+  const lib = {
+    fmt, fmtPct, ptsUnit, fmtPts, fmtProgress, fmtDuration, timeText,
+    AWARD_TIME_KEY, awardMedianText, timeRows, summaryTime,
+  };
   if (typeof module === 'object' && module.exports) module.exports = lib;
   else Object.assign(root, lib);
 })(this);

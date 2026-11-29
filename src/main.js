@@ -6,6 +6,7 @@ const api = require('./api');
 const discord = require('./discord');
 const { createCompletion } = require('./completion');
 const { setupUpdater } = require('./updater');
+const { summaryTime } = require('./renderer/format');
 const { createTimeline } = require('./timeline');
 const { createSets } = require('./sets');
 const { createLive } = require('./live');
@@ -186,14 +187,54 @@ function globalStats() {
   };
 }
 
-// Temps médians RA des autres joueurs, gardés 24 h ; null en cas d'échec (la fiche s'affiche quand même)
-const mediansCache = new Map(); // gameId -> { at, m }
+// Temps médians RA des autres joueurs et temps de jeu RA, gardés 7 jours dans cache.json
+// (cache.raMedians / cache.raPlaytime : { <gameId>: { at, v } }) ; null en cas d'échec
+const WEEK = 7 * 24 * 60 * 60 * 1000;
+const cachedFor = (store, id) => {
+  const hit = (cache[store] || {})[id];
+  return hit && Date.now() - hit.at < WEEK ? hit : null;
+};
+const remember = (store, id, v) => {
+  (cache[store] || (cache[store] = {}))[id] = { at: Date.now(), v };
+};
+
 async function raMediansCached(gameId) {
-  const hit = mediansCache.get(gameId);
-  if (hit && Date.now() - hit.at < 24 * 60 * 60 * 1000) return hit.m;
+  const hit = cachedFor('raMedians', gameId);
+  if (hit) return hit.v;
   const m = await api.raMedians(config, gameId).catch(() => null);
-  if (m) mediansCache.set(gameId, { at: Date.now(), m });
+  if (m) remember('raMedians', gameId, m);
   return m;
+}
+
+// Onglet « Temps » : tous les jeux terminés, ton temps et la médiane RA. Le premier chargement lit
+// chaque jeu RA sur le site (temps de jeu + médianes), ensuite tout vient du cache.
+async function timesList() {
+  const games = flatGames().filter((g) => g.award && !g.diag);
+  const todo = games.filter((g) => g.source === 'ra');
+  let next = 0;
+  const worker = async () => {
+    while (next < todo.length) {
+      const g = todo[next++];
+      const gameId = g.id.slice(3);
+      await raMediansCached(gameId);
+      if (!cachedFor('raPlaytime', gameId)) {
+        const d = await api.raDetail(config, gameId).catch(() => null);
+        if (d) remember('raPlaytime', gameId, d.summary.playtime || 0);
+      }
+    }
+  };
+  await Promise.all([1, 2, 3, 4].map(worker));
+  saveCache();
+  return games
+    .map((g) => {
+      const gameId = g.id.split(':')[1];
+      const t =
+        g.source === 'ra'
+          ? summaryTime(g, ((cache.raPlaytime || {})[gameId] || {}).v, ((cache.raMedians || {})[gameId] || {}).v)
+          : summaryTime(g, (g.playtime || 0) * 60, null);
+      return { id: g.id, title: g.title, platform: g.platform, source: g.source, award: g.award, last: g.last, ...t };
+    })
+    .sort((a, b) => b.last - a.last);
 }
 
 async function getDetail(id, fresh) {
@@ -215,6 +256,7 @@ async function getDetail(id, fresh) {
     // Subset sans jaquette : celle du jeu principal (ne fait jamais échouer la fiche)
     if (!boxArt && d.summary.parentId) boxArt = await getDetail('ra:' + d.summary.parentId, false).then((p) => p.boxArt).catch(() => null);
     const medians = await raMediansCached(key);
+    remember('raPlaytime', key, d.summary.playtime || 0);
     data = { url: `https://retroachievements.org/game/${key}`, boxArt, achievements: d.achievements, playtime: d.summary.playtime, medians };
   }
   detailCache.set(id, { at: Date.now(), data });
@@ -512,6 +554,13 @@ ipcMain.handle('discord:test', async (_e, { url, name } = {}) => {
 });
 
 ipcMain.handle('timeline:get', () => ok(timeline.items()));
+ipcMain.handle('times:list', async () => {
+  try {
+    return ok(await timesList());
+  } catch (e) {
+    return fail(e);
+  }
+});
 
 // ---------- OBS ----------
 

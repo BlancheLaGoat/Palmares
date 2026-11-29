@@ -1,5 +1,5 @@
 // Rendu partagé : page de détail d'un jeu (fenêtre principale) et capture de preuve (proof.html)
-// fmt, fmtPct, fmtPts, fmtDuration, timesText, awardMedianText, goalMediansText : voir format.js
+// fmt, fmtPct, fmtPts, fmtDuration, timeRows : voir format.js
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmtDate = (ms) => (ms ? new Date(ms).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }) : '');
 const fmtDateTime = (ms) =>
@@ -61,20 +61,7 @@ function dheadHtml(g, data, opts = {}) {
     const got = data.achievements.filter((a) => a.done).reduce((s, a) => s + (a.points || 0), 0);
     extra = ` · ${fmt(got)} / ${fmtPts(pts)}`;
   }
-  // Temps figés (battu / complété / maîtrisé avec la médiane RA, 100 % Steam), sinon temps de jeu total
-  const medians = data && !g.sets ? data.medians : null; // vue « tous les sets » : pas de médiane d'un seul set
-  const times = timesText(g.times, medians);
-  if (times.length) extra += ` · ${times.join(' · ')}`;
-  else if (g.source === 'ra' && data && g.award) {
-    // Terminé avant que Palmarès fige les temps : temps de jeu total + médiane du niveau atteint
-    if (data.playtime > 0) extra += ` · ${fmtDuration(data.playtime)} de jeu`;
-    const median = awardMedianText(g.award, medians);
-    if (median) extra += ` · ${median}`;
-  } else if (g.source === 'ra') {
-    // Pas encore terminé : médianes comme objectif (softcore seulement si on n'a que des succès softcore)
-    const goal = goalMediansText(medians, !(g.unlocked > 0 && !g.unlockedHc));
-    if (goal) extra += ` · ${goal}`;
-  } else if (g.source === 'steam' && g.playtime) extra += ` · ${fmt(Math.round(g.playtime / 60))} h de jeu`;
+  // Les temps sont dans l'onglet « Temps » de la fiche (timesTableHtml), pas dans l'en-tête
   const badge = g.award && labels[g.award] ? `<span class="badge ${g.award}">${labels[g.award]}</span>` : '';
   let who = '';
   if (opts.who) {
@@ -91,4 +78,27 @@ function dheadHtml(g, data, opts = {}) {
       <div class="pbar"><i class="${p >= 100 ? 'full' : ''}" style="width:${p}%"></i></div>
       ${who}${links}
     </div></div>`;
+}
+
+// ---------- Temps : toi / médiane RA ----------
+
+// Ton temps, en vert si plus rapide que la médiane, en orange si plus lent ; * = temps de jeu total
+function youCell(you, approx, median) {
+  if (!you) return '<td class="num muted">—</td>';
+  const cls = median ? (you <= median ? 'faster' : 'slower') : '';
+  return `<td class="num ${cls}">${fmtDuration(you)}${approx ? '<sup>*</sup>' : ''}</td>`;
+}
+const medianCell = (m) => `<td class="num">${m ? fmtDuration(m) : '<span class="muted">—</span>'}</td>`;
+const APPROX_NOTE = '<p class="times-note"><sup>*</sup> temps de jeu total : jeu terminé avant que Palmarès note les temps</p>';
+
+// Onglet « Temps » d'une fiche ; data : données de la fiche (playtime, medians) ou null pendant le chargement
+function timesTableHtml(g, data) {
+  if (g.sets) return '<div class="loading">Choisis un set pour voir ses temps.</div>';
+  const rows = timeRows(g, data);
+  const ra = g.source === 'ra';
+  const body = rows
+    .map((r) => `<tr><th>${esc(r.label)}</th>${youCell(r.you, r.approx, r.median)}${ra ? medianCell(r.median) : ''}</tr>`)
+    .join('');
+  return `<table class="times"><thead><tr><th></th><th class="num">Toi</th>${ra ? '<th class="num">Médiane</th>' : ''}</tr></thead>
+    <tbody>${body}</tbody></table>${rows.some((r) => r.approx) ? APPROX_NOTE : ''}`;
 }

@@ -157,9 +157,11 @@ async function openDetail(id) {
     set = (state.lib.setChoice || {})[detailGroup(g)] || g.sets[0].id;
     if (set !== 'all' && !g.sets.some((s) => s.id === set)) set = g.sets[0].id;
   }
-  state.detail = { game: g, set, data: null };
+  state.detail = { game: g, set, data: null, view: 'ach' };
   state.dFilter = 'all';
   $('dFilter').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === 'all'));
+  $('dView').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === 'ach'));
+  applyDetailView();
   $('drawer').classList.remove('hidden');
   renderSetPicker();
   renderDetailHead();
@@ -189,6 +191,22 @@ async function loadDetail() {
   }
   renderDetailHead();
   renderDetailList();
+  renderDetailTimes();
+}
+
+// Fiche : liste des succès ou onglet « Temps » (toi / médiane RA)
+function applyDetailView() {
+  const times = state.detail.view === 'times';
+  $('drawerTimes').classList.toggle('hidden', !times);
+  $('dTools').classList.toggle('hidden', times);
+  $('drawerList').classList.toggle('hidden', times);
+  renderDetailTimes();
+}
+
+function renderDetailTimes() {
+  if (!state.detail || state.detail.view !== 'times') return;
+  const { data } = state.detail;
+  $('drawerTimes').innerHTML = data ? timesTableHtml(currentEntry(), data) : '<div class="loading">Chargement…</div>';
 }
 
 // Sélecteur « Set : Principal / Rare Drops / … / Tous les sets combinés » (mémorisé par jeu)
@@ -504,6 +522,7 @@ function segment(id, onChange) {
 }
 segment('fSource', (v) => { state.source = v; renderAll(); });
 segment('dFilter', (v) => { state.dFilter = v; if (state.detail && state.detail.data) renderDetailList(); });
+segment('dView', (v) => { if (state.detail) { state.detail.view = v; applyDetailView(); } });
 $('dMissing').querySelectorAll('button').forEach((b) => b.classList.toggle('on', (b.dataset.v === 'top') === state.missingFirst));
 segment('dMissing', (v) => {
   state.missingFirst = v === 'top';
@@ -577,7 +596,9 @@ segment('sTabs', (v) => {
 segment('tabs', (v) => {
   $('viewGames').classList.toggle('hidden', v !== 'games');
   $('viewTimeline').classList.toggle('hidden', v !== 'timeline');
+  $('viewTimes').classList.toggle('hidden', v !== 'times');
   if (v === 'timeline') showTimeline();
+  if (v === 'times') showTimes();
 });
 $('tMainBtn').addEventListener('click', () => twitchAccount('main'));
 $('tBotBtn').addEventListener('click', () => twitchAccount('bot'));
@@ -615,6 +636,7 @@ window.api.onLibrary((lib) => {
     if (g) {
       state.detail.game = g;
       renderDetailHead();
+      renderDetailTimes();
     }
   }
 });
