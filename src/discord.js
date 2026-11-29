@@ -12,7 +12,11 @@ const LABELS = {
   'beaten-softcore': 'Battu',
 };
 
-const { fmt, fmtPts } = require('./renderer/format');
+const { fmt, fmtPts, fmtDuration } = require('./renderer/format');
+
+// Niveau RA annoncé -> clé de cache.raTimes (voir ratimes.js) et libellé
+const TIME_KEY = { 'beaten-softcore': 'beaten', 'beaten-hardcore': 'beaten', completed: 'completed', mastered: 'mastered' };
+const TIME_LABELS = { beaten: 'battu', completed: 'complété', mastered: 'maîtrisé' };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -28,6 +32,11 @@ function buildMessage(p, { name, test }) {
     const got = done.reduce((s, a) => s + (a.points || 0), 0);
     const all = p.data.achievements.reduce((s, a) => s + (a.points || 0), 0);
     parts.push(`${fmt(got)} / ${fmtPts(all)}`);
+    // Temps figé pour le niveau annoncé, sinon temps de jeu total RA
+    const key = TIME_KEY[g.award];
+    const spent = key && g.raTimes ? g.raTimes[key] : 0;
+    if (spent > 0) parts.push(`${TIME_LABELS[key]} en ${fmtDuration(spent)}`);
+    else if (p.data.playtime > 0) parts.push(`${fmtDuration(p.data.playtime)} de jeu`);
   } else if (g.playtime) {
     parts.push(`${fmt(Math.round(g.playtime / 60))} h de jeu`);
   }

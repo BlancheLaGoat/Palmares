@@ -125,6 +125,7 @@ function flatGames() {
       unlockedHc: g.unlockedHc || 0,
       last: g.lastUnlock || 0,
       playtime: null,
+      raTimes: (cache.raTimes || {})[g.gameId] || null, // temps figés en secondes (voir ratimes.js)
       award: g.award,
       group: 'ra:' + sets.groupOf(g.gameId), // jeu principal (lui-même s'il n'est pas un subset)
       setLabel: sets.labelOf(g.gameId), // « Principal » ou nom du subset
@@ -200,7 +201,7 @@ async function getDetail(id, fresh) {
     let boxArt = d.boxArt;
     // Subset sans jaquette : celle du jeu principal (ne fait jamais échouer la fiche)
     if (!boxArt && d.summary.parentId) boxArt = await getDetail('ra:' + d.summary.parentId, false).then((p) => p.boxArt).catch(() => null);
-    data = { url: `https://retroachievements.org/game/${key}`, boxArt, achievements: d.achievements };
+    data = { url: `https://retroachievements.org/game/${key}`, boxArt, achievements: d.achievements, playtime: d.summary.playtime };
   }
   detailCache.set(id, { at: Date.now(), data });
   return data;

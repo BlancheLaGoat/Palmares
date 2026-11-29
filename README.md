@@ -43,6 +43,8 @@ Détection :
 - Les jeux terminés pendant que les annonces sont désactivées (ou sans webhook) ne sont pas annoncés plus tard : utilise le bouton manuel.
 - Si l'envoi échoue (réseau, Discord surchargé), Palmarès réessaie, puis garde l'annonce en attente et la renvoie à la synchro suivante.
 
+**Temps pour battre / maîtriser (RA)** : quand un jeu RetroAchievements est battu, complété ou maîtrisé, Palmarès note ton temps de jeu RA à ce moment-là et ne le modifie plus ensuite (« Battu en 34 min · Maîtrisé en 2 h 10 » dans la fiche, la preuve et l'annonce Discord). Les jeux terminés avant cette version affichent le temps de jeu total (« 12 h de jeu »).
+
 La preuve est une capture de la page du jeu dans Palmarès (jaquette, badge, pseudo, date du dernier succès, liste des succès débloqués). Elle est rendue dans une fenêtre invisible de l'appli : **ton écran, tes autres fenêtres et ton chat ne sont jamais capturés**. Si la liste est très longue, elle est découpée en 4 images au maximum.
 
 ## Ajouter Palmarès dans OBS
