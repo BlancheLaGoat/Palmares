@@ -21,8 +21,19 @@ function finalTime(session, lastUnlockMs) {
 function clockFor({ title, session, entries, stored, fallback }) {
   const status = runStatus(entries);
   if (!status.done) return { clock: { title, base: session.base, startedAt: session.startedAt, running: true }, stored: null };
-  const base = stored > 0 ? stored : finalTime(session, status.lastUnlockMs) ?? (fallback > 0 ? fallback : session.base);
+  // Un succès plus tardif dans la session (subset fini coché après coup) recule le temps final
+  const fresh = finalTime(session, status.lastUnlockMs);
+  const base = stored > 0 ? Math.max(stored, fresh || 0) : fresh ?? (fallback > 0 ? fallback : session.base);
   return { clock: { title, base, running: false, done: true }, stored: base };
+}
+
+// Chrono hors jeu. last : { title, session, seenAt } de la dernière session suivie.
+// Run finie : temps final (recalculé si les subsets cochés changent) ; sinon figé au dernier moment vu en jeu.
+function idleClock({ last, entries, stored, fallback }) {
+  const r = clockFor({ title: last.title, session: last.session, entries, stored, fallback });
+  if (r.clock.done) return r;
+  const base = last.session.base + Math.round((last.seenAt - last.session.startedAt) / 1000);
+  return { clock: { title: last.title, base, running: false }, stored: null };
 }
 
 // Choix des subsets reçu de l'interface : groupe et subsets au format 'ra:<id>'
@@ -31,4 +42,4 @@ function validRunSets(group, ids) {
   return RA_ID.test(String(group)) && Array.isArray(ids) && ids.every((x) => RA_ID.test(String(x)));
 }
 
-module.exports = { runStatus, finalTime, clockFor, validRunSets };
+module.exports = { runStatus, finalTime, clockFor, idleClock, validRunSets };

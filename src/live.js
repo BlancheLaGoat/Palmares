@@ -9,7 +9,7 @@
 // (ou tous les sets combinés) et un succès débloqué dans n'importe quel set est détecté.
 const api = require('./api');
 const { parseTitle } = require('./sets');
-const { clockFor } = require('./chrono');
+const { clockFor, idleClock } = require('./chrono');
 
 const FAST = 20 * 1000;
 const SLOW = 60 * 1000;
@@ -324,7 +324,7 @@ function createLive(ctx) {
     const ids = state.setIds || [state.id];
     return Math.max(0, ...ids.map((id) => (cache.ra[String(id).split(':')[1]] || {}).playtime || 0));
   }
-  let lastSession = null; // { title, base, startedAt, seenAt } : dernier jeu suivi (chrono figé après la session)
+  let lastSession = null; // { title, state, session: { base, startedAt }, seenAt } : dernier jeu suivi (chrono figé après la session)
 
   function track(source, next) {
     const prev = now[source];
@@ -356,26 +356,24 @@ function createLive(ctx) {
 
   // Chrono du jeu affiché : running = en jeu, jusqu'à la fin de la run (figé sur le temps final) ;
   // hors jeu, figé au dernier moment où on l'a vu en jeu (ou sur le temps final)
+  // Les cases « Chrono » de la fiche sont relues à chaque appel : cocher un subset (même hors jeu)
+  // relance ou recalcule le chrono
   function clock() {
     const chosen = pick();
-    if (chosen && chosen.session) {
-      const title = chosen.state.baseTitle || chosen.state.title;
-      const run = runOf(chosen.state);
-      const finals = ctx.cache().chronoFinal || {};
-      const r = clockFor({ title, session: chosen.session, entries: run.entries, stored: finals[run.key] ?? null, fallback: run.fallback });
-      if ((finals[run.key] ?? null) !== r.stored) {
-        const c = ctx.cache();
-        c.chronoFinal = { ...finals };
-        if (r.stored === null) delete c.chronoFinal[run.key];
-        else c.chronoFinal[run.key] = r.stored;
-        ctx.saveCache();
-      }
-      lastSession = { title, ...chosen.session, seenAt: chosen.seenAt, final: r.clock.done ? r.clock : null };
-      return r.clock;
+    if (chosen && chosen.session) lastSession = { title: chosen.state.baseTitle || chosen.state.title, state: chosen.state, session: chosen.session, seenAt: chosen.seenAt };
+    else if (!lastSession) return null;
+    const run = runOf(lastSession.state);
+    const finals = ctx.cache().chronoFinal || {};
+    const input = { entries: run.entries, stored: finals[run.key] ?? null, fallback: run.fallback };
+    const r = chosen && chosen.session ? clockFor({ title: lastSession.title, session: lastSession.session, ...input }) : idleClock({ last: lastSession, ...input });
+    if ((finals[run.key] ?? null) !== r.stored) {
+      const c = ctx.cache();
+      c.chronoFinal = { ...finals };
+      if (r.stored === null) delete c.chronoFinal[run.key];
+      else c.chronoFinal[run.key] = r.stored;
+      ctx.saveCache();
     }
-    if (!lastSession) return null;
-    if (lastSession.final) return lastSession.final;
-    return { title: lastSession.title, base: lastSession.base + Math.round((lastSession.seenAt - lastSession.startedAt) / 1000), running: false };
+    return r.clock;
   }
 
   function pick() {

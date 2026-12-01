@@ -58,3 +58,27 @@ test('source OBS Chrono : le return de « Ne rien afficher » n est pas dans un 
   const line = src.split('\n').find((l) => l.includes("S.idle === 'hide'"));
   assert.match(line, /S\.idle === 'hide'\)\)\s*return \(\$m\.innerHTML = ''\);/);
 });
+
+test('clockFor : subset déjà fini coché après coup -> temps final recalculé', () => {
+  const entries = [{ unlocked: 2, total: 2, lastUnlockMs: 61000 }, { unlocked: 3, total: 3, lastUnlockMs: 121000 }];
+  const r = clockFor({ title: 'J', session, entries, stored: 160, fallback: null });
+  assert.strictEqual(r.clock.base, 220);
+  assert.strictEqual(r.stored, 220);
+});
+
+test('idleClock : hors jeu, run incomplète -> figé au dernier moment vu en jeu', () => {
+  const { idleClock } = require('../src/chrono');
+  const last = { title: 'J', session, seenAt: 31000 };
+  const r = idleClock({ last, entries: [{ unlocked: 1, total: 2 }], stored: 160, fallback: null });
+  assert.deepStrictEqual(r.clock, { title: 'J', base: 130, running: false });
+  assert.strictEqual(r.stored, null);
+});
+
+test('idleClock : hors jeu, subset fini coché après coup -> temps final recalculé', () => {
+  const { idleClock } = require('../src/chrono');
+  const last = { title: 'J', session, seenAt: 200000 };
+  const entries = [{ unlocked: 2, total: 2, lastUnlockMs: 61000 }, { unlocked: 3, total: 3, lastUnlockMs: 121000 }];
+  const r = idleClock({ last, entries, stored: 160, fallback: null });
+  assert.deepStrictEqual(r.clock, { title: 'J', base: 220, running: false, done: true });
+  assert.strictEqual(r.stored, 220);
+});
