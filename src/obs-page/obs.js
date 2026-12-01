@@ -188,7 +188,7 @@ const render = {
   // Chrono : le temps défile ici, chaque seconde (Palmarès n'envoie que le temps de départ)
   timer() {
     const c = D.clock;
-    if (!c || (!c.running && S.idle === 'hide')) return ($m.innerHTML = '');
+    if (!c || (!c.running && !c.done && S.idle === 'hide')) // run finie : toujours affichée, figée return ($m.innerHTML = '');
     $m.innerHTML = `<div class="timer-wrap ${esc(S.align)}"><div class="panel timer">
       ${S.showTitle && c.title ? `<div class="el-name">${esc(c.title)}</div>` : ''}
       <div class="el-value clock" id="clock">${fmtClock(clockSeconds(c))}</div></div></div>`;

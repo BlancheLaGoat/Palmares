@@ -210,7 +210,7 @@ const MODULES = {
 MODULES.timer = {
   label: 'Chrono',
   size: [600, 160],
-  hint: 'Ton temps de jeu total sur le jeu en cours, qui défile en direct (façon LiveSplit). Il part du temps de jeu RA / Steam connu au lancement du jeu.',
+  hint: 'Ton temps de jeu total sur le jeu en cours, qui défile en direct (façon LiveSplit). Il part du temps de jeu RA / Steam connu au lancement du jeu et s’arrête quand tous les succès sont faits (subsets : cases « Chrono » dans la fiche du jeu).',
   elements: { value: 'Chrono', name: 'Titre du jeu' },
   fields: [
     { key: 'showTitle', type: 'bool', label: 'Afficher le titre du jeu' },
