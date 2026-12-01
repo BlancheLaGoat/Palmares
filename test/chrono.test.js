@@ -1,0 +1,45 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const { runStatus, finalTime, clockFor } = require('../src/chrono');
+
+test('runStatus : fini quand toutes les entrées sont à 100 %', () => {
+  assert.deepStrictEqual(runStatus([{ unlocked: 5, total: 5, lastUnlockMs: 10 }, { unlocked: 3, total: 3, lastUnlockMs: 20 }]), { done: true, lastUnlockMs: 20 });
+});
+
+test('runStatus : pas fini si incomplet, sans succès ou entrée inconnue', () => {
+  assert.strictEqual(runStatus([{ unlocked: 4, total: 5 }]).done, false);
+  assert.strictEqual(runStatus([{ unlocked: 0, total: 0 }]).done, false);
+  assert.strictEqual(runStatus([{ unlocked: 1, total: 1 }, undefined]).done, false);
+  assert.strictEqual(runStatus([]).done, false);
+});
+
+test('finalTime : base + durée jusqu au dernier succès', () => {
+  assert.strictEqual(finalTime({ base: 100, startedAt: 1000 }, 61000), 160);
+  assert.strictEqual(finalTime({ base: 100, startedAt: 5000 }, 1000), null);
+});
+
+const session = { base: 100, startedAt: 1000 };
+
+test('clockFor : run en cours, la valeur figée est effacée', () => {
+  const r = clockFor({ title: 'J', session, entries: [{ unlocked: 1, total: 2 }], stored: 42, fallback: null });
+  assert.deepStrictEqual(r.clock, { title: 'J', base: 100, startedAt: 1000, running: true });
+  assert.strictEqual(r.stored, null);
+});
+
+test('clockFor : run finie pendant la session', () => {
+  const r = clockFor({ title: 'J', session, entries: [{ unlocked: 2, total: 2, lastUnlockMs: 61000 }], stored: null, fallback: 999 });
+  assert.deepStrictEqual(r.clock, { title: 'J', base: 160, running: false, done: true });
+  assert.strictEqual(r.stored, 160);
+});
+
+test('clockFor : valeur déjà figée prioritaire', () => {
+  const r = clockFor({ title: 'J', session, entries: [{ unlocked: 2, total: 2, lastUnlockMs: 61000 }], stored: 500, fallback: 300 });
+  assert.strictEqual(r.clock.base, 500);
+  assert.strictEqual(r.stored, 500);
+});
+
+test('clockFor : jeu fini avant la session -> repli puis base', () => {
+  const done = [{ unlocked: 2, total: 2, lastUnlockMs: 500 }];
+  assert.strictEqual(clockFor({ title: 'J', session, entries: done, stored: null, fallback: 300 }).clock.base, 300);
+  assert.strictEqual(clockFor({ title: 'J', session, entries: done, stored: null, fallback: null }).clock.base, 100);
+});
