@@ -300,6 +300,7 @@ const completion = createCompletion({
   proofPayload,
   notify,
   twitchAnnounce: () => !!(config.twitchEnabled && config.twitchAnnounce && twitch && twitch.connected()),
+  onTimes: (id) => changed(id),
   raPlaytime: (gameId) => api.raDetail(config, gameId).then((d) => d.summary.playtime),
   steamPlaying: () => (live ? live.steamAppid() : null),
   onCompleted: (id) => {

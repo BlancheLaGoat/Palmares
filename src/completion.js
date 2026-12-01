@@ -19,7 +19,7 @@ const MAX_TRIES = 20;
 
 // ctx : { config(), cache(), saveCache(), library(), proofPayload(id), notify(msg, err),
 //         twitchAnnounce() → bool, onCompleted(id, award), raPlaytime(gameId) → Promise<secondes|null>,
-//         steamPlaying() → appid du jeu Steam en cours ou null }
+//         steamPlaying() → appid du jeu Steam en cours ou null, onTimes(id) → temps figé (facultatif) }
 function createCompletion(ctx) {
   const cfg = () => ctx.config();
   let chain = Promise.resolve();
@@ -74,7 +74,10 @@ function createCompletion(ctx) {
       let seconds = playtime;
       if (!(seconds > 0) && ctx.raPlaytime) seconds = await ctx.raPlaytime(gameId).catch(() => null);
       const c = ctx.cache();
-      if (recordTime(c.raTimes || (c.raTimes = {}), gameId, award, seconds)) ctx.saveCache();
+      if (recordTime(c.raTimes || (c.raTimes = {}), gameId, award, seconds)) {
+        ctx.saveCache();
+        if (ctx.onTimes) ctx.onTimes('ra:' + gameId); // la fiche affiche le temps sans attendre une synchro
+      }
     });
   }
 

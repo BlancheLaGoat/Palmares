@@ -9,6 +9,7 @@ const flush = async () => {
 function setup(raPlaytime, steamPlaying = () => null) {
   const cache = { ra: {}, steam: {} };
   const calls = [];
+  const refreshed = [];
   const completion = createCompletion({
     config: () => ({ raUser: 'x', steamId: 'S' }),
     steamPlaying,
@@ -21,12 +22,13 @@ function setup(raPlaytime, steamPlaying = () => null) {
     notify: () => {},
     twitchAnnounce: () => false,
     onCompleted: () => {},
+    onTimes: (id) => refreshed.push(id),
     raPlaytime: (id) => {
       calls.push(id);
       return raPlaytime(id);
     },
   });
-  return { cache, calls, completion };
+  return { cache, calls, completion, refreshed };
 }
 
 test('checkGame records from summary', async () => {
@@ -113,4 +115,15 @@ test('steam baseline does not wait', () => {
   completion.afterSync(['steam']);
   assert.deepEqual(completion.steamPending(), []);
   assert.ok(!cache.steamTimes);
+});
+
+test('onTimes appelé quand le temps RA est figé', async () => {
+  const { completion, refreshed } = setup(async () => 9999);
+  completion.afterSync(['ra']);
+  completion.checkGame('ra', { gameId: 7, award: 'mastered', playtime: 600 });
+  await flush();
+  assert.deepEqual(refreshed, ['ra:7']);
+  completion.checkGame('ra', { gameId: 7, award: 'mastered', playtime: 600 });
+  await flush();
+  assert.deepEqual(refreshed, ['ra:7']);
 });
