@@ -70,3 +70,13 @@ test('raProfile avatar URL changes on each read (RA caches it for 31 days)', asy
     restore();
   }
 });
+
+test('raPlaying : en jeu si la présence date de moins de 3 min, avec l heure du dernier envoi', () => {
+  const { raPlaying } = require('../src/api');
+  const now = Date.parse('2026-12-01T09:26:00Z');
+  assert.deepStrictEqual(raPlaying({ Status: 'Offline', LastGameID: 38665, RichPresenceMsgDate: '2026-12-01 09:24:03' }, now), { gameId: 38665, ping: Date.parse('2026-12-01T09:24:03Z') });
+  assert.strictEqual(raPlaying({ Status: 'Offline', LastGameID: 38665, RichPresenceMsgDate: '2026-12-01 09:22:59' }, now), null);
+  assert.strictEqual(raPlaying({ Status: 'Online', LastGameID: 38665, RichPresenceMsgDate: '2026-12-01 09:10:00' }, now), null);
+  assert.deepStrictEqual(raPlaying({ Status: 'Online', LastGameID: 7 }, now), { gameId: 7, ping: null });
+  assert.strictEqual(raPlaying({ Status: 'Online', LastGameID: 0, RichPresenceMsgDate: '2026-12-01 09:25:00' }, now), null);
+});

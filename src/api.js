@@ -437,11 +437,19 @@ async function raConsoleGames(cfg, consoleId) {
 }
 
 // Jeu RA en cours : présence riche mise à jour il y a moins de 5 min (null si pas en jeu)
-async function raNowPlaying(cfg) {
-  const d = await getJson(`${RA}/API_GetUserSummary.php?u=${enc(cfg.raUser)}&y=${enc(cfg.raKey)}&g=0&a=0`, 2);
+// L'émulateur envoie sa présence à RA toutes les 2 min environ : sans nouvel envoi depuis 3 min, on ne joue plus.
+// ping : heure du dernier envoi (ms), sert à figer le chrono au vrai moment de l'arrêt ; null si inconnue.
+// « Status » ne compte que s'il n'y a aucune présence (il peut rester « Online » après l'arrêt).
+const RA_PING_TIMEOUT = 3 * 60 * 1000;
+function raPlaying(d, now = Date.now()) {
+  if (!d || !Number(d.LastGameID)) return null;
   const rp = raDate(d.RichPresenceMsgDate);
-  const online = d.Status === 'Online' || (rp && Date.now() - rp < 5 * 60 * 1000);
-  return online && d.LastGameID ? { gameId: Number(d.LastGameID) } : null;
+  const playing = rp ? now - rp < RA_PING_TIMEOUT : d.Status === 'Online';
+  return playing ? { gameId: Number(d.LastGameID), ping: rp || null } : null;
+}
+
+async function raNowPlaying(cfg) {
+  return raPlaying(await getJson(`${RA}/API_GetUserSummary.php?u=${enc(cfg.raUser)}&y=${enc(cfg.raKey)}&g=0&a=0`, 2));
 }
 
 // Succès RA obtenus entre deux dates (secondes) ; l'API renvoie 500 résultats au maximum
@@ -467,6 +475,7 @@ module.exports = {
   raRecent,
   raConsoleGames,
   raNowPlaying,
+  raPlaying,
   raEarnedBetween,
   raDate,
   raUserStats,

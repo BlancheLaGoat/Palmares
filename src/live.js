@@ -307,7 +307,8 @@ function createLive(ctx) {
       ctx.completion.checkGame('ra', ctx.cache().ra[gameId]);
     }
     try {
-      return await raView(np.gameId);
+      const view = await raView(np.gameId);
+      return view && { ...view, ping: np.ping }; // ping : dernier envoi de l'émulateur (fige le chrono à l'arrêt)
     } catch {
       return now.ra;
     }
@@ -333,7 +334,8 @@ function createLive(ctx) {
     const same = prev && prev.state && prev.state.id === next.state.id;
     const since = same ? prev.since : Date.now();
     const session = same && prev.session ? prev.session : { base: basePlaytime(source, next.state), startedAt: Date.now() };
-    now[source] = { ...next, since, session, seenAt: Date.now() };
+    // seenAt : dernier moment où l'on jouait (RA : dernier envoi de l'émulateur, plus juste que l'heure du relevé)
+    now[source] = { ...next, since, session, seenAt: next.ping ? Math.min(Date.now(), next.ping) : Date.now() };
   }
 
   // Sets de la run (voir chrono.js) : Steam = le jeu ; RA = jeu principal + subsets cochés dans la fiche.

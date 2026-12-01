@@ -82,3 +82,9 @@ test('idleClock : hors jeu, subset fini coché après coup -> temps final recalc
   assert.deepStrictEqual(r.clock, { title: 'J', base: 220, running: false, done: true });
   assert.strictEqual(r.stored, 220);
 });
+
+test('idleClock : dernier signe de vie avant le début de session -> pas de temps négatif', () => {
+  const { idleClock } = require('../src/chrono');
+  const r = idleClock({ last: { title: 'J', session, seenAt: 0 }, entries: [{ unlocked: 1, total: 2 }], stored: null, fallback: null });
+  assert.strictEqual(r.clock.base, 100);
+});

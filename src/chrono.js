@@ -32,7 +32,7 @@ function clockFor({ title, session, entries, stored, fallback }) {
 function idleClock({ last, entries, stored, fallback }) {
   const r = clockFor({ title: last.title, session: last.session, entries, stored, fallback });
   if (r.clock.done) return r;
-  const base = last.session.base + Math.round((last.seenAt - last.session.startedAt) / 1000);
+  const base = last.session.base + Math.max(0, Math.round((last.seenAt - last.session.startedAt) / 1000));
   return { clock: { title: last.title, base, running: false }, stored: null };
 }
 
