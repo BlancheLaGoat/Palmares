@@ -21,6 +21,7 @@ contextBridge.exposeInMainWorld('api', {
   obsImport: () => ipcRenderer.invoke('obs:import'),
   setFocus: (focus) => ipcRenderer.invoke('focus:set', focus),
   chooseSet: (group, value) => ipcRenderer.invoke('sets:choose', { group, value }),
+  chronoSets: (group, ids) => ipcRenderer.invoke('chrono:sets', { group, ids }),
   copy: (text) => ipcRenderer.invoke('clipboard', text),
   twitchStatus: () => ipcRenderer.invoke('twitch:status'),
   twitchLogin: (slot, clientId) => ipcRenderer.invoke('twitch:login', { slot, clientId }),

@@ -231,6 +231,9 @@ input[type=range] { padding: 0; accent-color: var(--accent); }
 .card .sets-badge { position: absolute; left: 8px; bottom: 8px; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: rgba(0,0,0,.75); color: var(--ra); }
 .set-picker { display: flex; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
 .set-picker .lbl { color: var(--muted); font-size: 13px; padding: 0 8px; }
+.chrono-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-bottom: 8px; font-size: 13px; }
+.chrono-picker .lbl { color: var(--muted); padding: 0 8px; }
+.chrono-picker label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
 .ach-list .set-head { margin: 10px 0 2px; font-size: 14px; color: var(--ra); display: flex; gap: 8px; align-items: center; }
 .ach-list .set-head:first-child { margin-top: 0; }
 .ach-list .set-head .badge { font-size: 11px; }

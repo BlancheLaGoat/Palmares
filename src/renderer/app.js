@@ -221,6 +221,29 @@ function renderSetPicker() {
   el.classList.remove('hidden');
   const opts = [...g.sets.map((s) => [s.id, `${s.setLabel} (${s.unlocked}/${s.total})`]), ['all', 'Tous les sets combinés']];
   el.innerHTML = '<span class="lbl">Set :</span>' + opts.map(([v, l]) => `<button data-set="${esc(v)}" class="${v === state.detail.set ? 'on' : ''}">${esc(l)}</button>`).join('');
+  renderChronoPicker();
+}
+
+// Cases « Chrono » : subsets comptés dans la run (le chrono s'arrête quand ils sont finis aussi)
+function renderChronoPicker() {
+  const g = state.detail.game;
+  const el = $('dChrono');
+  if (!g.sets || !g.subsets) {
+    el.classList.add('hidden');
+    el.innerHTML = '';
+    return;
+  }
+  const group = detailGroup(g);
+  const chosen = new Set((state.lib.chronoSets || {})[group] || []);
+  el.classList.remove('hidden');
+  el.innerHTML = '<span class="lbl">Chrono : principal +</span>' + g.sets.filter((s) => s.id !== group).map((s) => `<label><input type="checkbox" data-chrono="${esc(s.id)}" ${chosen.has(s.id) ? 'checked' : ''}> ${esc(s.setLabel)}</label>`).join('');
+}
+
+async function toggleChronoSet() {
+  const group = detailGroup(state.detail.game);
+  const ids = [...$('dChrono').querySelectorAll('input[data-chrono]:checked')].map((x) => x.dataset.chrono);
+  state.lib.chronoSets = { ...(state.lib.chronoSets || {}), [group]: ids };
+  await window.api.chronoSets(group, ids);
 }
 
 async function chooseSet(value) {
@@ -561,6 +584,9 @@ document.addEventListener('error', (e) => {
   if (e.target.tagName === 'IMG' && e.target.closest('.ach')) e.target.style.visibility = 'hidden';
 }, true);
 
+$('drawer').addEventListener('change', (e) => {
+  if (e.target.closest('[data-chrono]')) toggleChronoSet();
+});
 $('drawer').addEventListener('click', (e) => {
   if (e.target.closest('[data-close]')) closeDetail();
   const a = e.target.closest('[data-url]');

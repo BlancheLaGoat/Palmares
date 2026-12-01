@@ -161,6 +161,7 @@ function buildLibrary() {
   return {
     games,
     setChoice: config.setChoice || {},
+    chronoSets: config.chronoSets || {},
     profiles: cache.profiles || {},
     lastSync: cache.lastSync || 0,
     configured: { steam: !!steamReady(), ra: !!raReady(), discord: !!config.discordWebhook },
@@ -660,6 +661,18 @@ ipcMain.handle('sets:choose', (_e, { group, value } = {}) => {
   if (!/^ra:\d+$/.test(String(group)) || !(value === 'all' || /^ra:\d+$/.test(String(value)))) return fail(new Error('set inconnu'));
   chooseSet(group, value);
   return ok(config.setChoice);
+});
+
+// Subsets comptés dans le chrono d'un jeu RA (cases de la fiche ; voir src/chrono.js)
+ipcMain.handle('chrono:sets', (_e, { group, ids } = {}) => {
+  if (!/^ra:d+$/.test(String(group)) || !Array.isArray(ids) || !ids.every((x) => /^ra:d+$/.test(String(x)))) return fail(new Error('set inconnu'));
+  const next = { ...(config.chronoSets || {}) };
+  if (ids.length) next[group] = [...new Set(ids)];
+  else delete next[group];
+  config = { ...config, chronoSets: next };
+  writeJson(CONFIG(), config);
+  if (hub) hub.schedule();
+  return ok(config.chronoSets);
 });
 
 // Focus choisi dans la fiche d'un jeu (bouton « Mettre en focus »)
