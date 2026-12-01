@@ -5,6 +5,7 @@ const fs = require('fs');
 const api = require('./api');
 const discord = require('./discord');
 const { createCompletion } = require('./completion');
+const { validRunSets } = require('./chrono');
 const { setupUpdater } = require('./updater');
 const { summaryTime } = require('./renderer/format');
 const { createTimeline } = require('./timeline');
@@ -666,7 +667,7 @@ ipcMain.handle('sets:choose', (_e, { group, value } = {}) => {
 
 // Subsets comptés dans le chrono d'un jeu RA (cases de la fiche ; voir src/chrono.js)
 ipcMain.handle('chrono:sets', (_e, { group, ids } = {}) => {
-  if (!/^ra:d+$/.test(String(group)) || !Array.isArray(ids) || !ids.every((x) => /^ra:d+$/.test(String(x)))) return fail(new Error('set inconnu'));
+  if (!validRunSets(group, ids)) return fail(new Error('set inconnu'));
   const next = { ...(config.chronoSets || {}) };
   if (ids.length) next[group] = [...new Set(ids)];
   else delete next[group];

@@ -43,3 +43,18 @@ test('clockFor : jeu fini avant la session -> repli puis base', () => {
   assert.strictEqual(clockFor({ title: 'J', session, entries: done, stored: null, fallback: 300 }).clock.base, 300);
   assert.strictEqual(clockFor({ title: 'J', session, entries: done, stored: null, fallback: null }).clock.base, 100);
 });
+
+test('validRunSets : accepte des identifiants RA, refuse le reste', () => {
+  const { validRunSets } = require('../src/chrono');
+  assert.strictEqual(validRunSets('ra:12345', ['ra:678', 'ra:9']), true);
+  assert.strictEqual(validRunSets('ra:12345', []), true);
+  assert.strictEqual(validRunSets('ra:d', []), false);
+  assert.strictEqual(validRunSets('ra:1', ['steam:2']), false);
+  assert.strictEqual(validRunSets('ra:1', 'ra:2'), false);
+});
+
+test('source OBS Chrono : le return de « Ne rien afficher » n est pas dans un commentaire', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../src/obs-page/obs.js'), 'utf8');
+  const line = src.split('\n').find((l) => l.includes("S.idle === 'hide'"));
+  assert.match(line, /S\.idle === 'hide'\)\)\s*return \(\$m\.innerHTML = ''\);/);
+});

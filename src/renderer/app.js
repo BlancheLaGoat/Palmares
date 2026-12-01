@@ -242,8 +242,12 @@ function renderChronoPicker() {
 async function toggleChronoSet() {
   const group = detailGroup(state.detail.game);
   const ids = [...$('dChrono').querySelectorAll('input[data-chrono]:checked')].map((x) => x.dataset.chrono);
-  state.lib.chronoSets = { ...(state.lib.chronoSets || {}), [group]: ids };
-  await window.api.chronoSets(group, ids);
+  const res = await window.api.chronoSets(group, ids);
+  if (!res.ok) {
+    renderChronoPicker(); // retour à l'état enregistré
+    return toast(res.error, true);
+  }
+  state.lib.chronoSets = res.data;
 }
 
 async function chooseSet(value) {

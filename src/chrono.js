@@ -25,4 +25,10 @@ function clockFor({ title, session, entries, stored, fallback }) {
   return { clock: { title, base, running: false, done: true }, stored: base };
 }
 
-module.exports = { runStatus, finalTime, clockFor };
+// Choix des subsets reçu de l'interface : groupe et subsets au format 'ra:<id>'
+const RA_ID = /^ra:\d+$/;
+function validRunSets(group, ids) {
+  return RA_ID.test(String(group)) && Array.isArray(ids) && ids.every((x) => RA_ID.test(String(x)));
+}
+
+module.exports = { runStatus, finalTime, clockFor, validRunSets };
