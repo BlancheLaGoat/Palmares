@@ -30,6 +30,7 @@ const DEFAULTS = {
   openAtLogin: false,
   obs: OBS_DEFAULTS, // sources navigateur OBS (src/obs/modules.js)
   setChoice: {}, // jeux RA à plusieurs sets : { 'ra:<idPrincipal>': 'ra:<idSet>' | 'all' }
+  chronoSets: {}, // subsets comptés dans le chrono : { 'ra:<idPrincipal>': ['ra:<idSubset>', …] } (src/chrono.js)
   twitchEnabled: false,
   twitchClientId: '',
   twitchMain: null, // { login, userId, access, refresh, expiresAt } — secret
@@ -826,6 +827,7 @@ if (!app.requestSingleInstanceLock()) {
       sets,
       setChoice: (group) => (config.setChoice || {})[group] || null,
       chooseSet: (group, value) => chooseSet(group, value),
+      chronoSets: (group) => (config.chronoSets || {})[group] || [],
       autoSwitchSet: () => !!config.obs.autoSwitchSet,
       obsClients: () => obsServer.clients(),
       twitchActive: () => twitch.connected(),

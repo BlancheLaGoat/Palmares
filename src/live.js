@@ -9,6 +9,7 @@
 // (ou tous les sets combinés) et un succès débloqué dans n'importe quel set est détecté.
 const api = require('./api');
 const { parseTitle } = require('./sets');
+const { clockFor } = require('./chrono');
 
 const FAST = 20 * 1000;
 const SLOW = 60 * 1000;
@@ -20,7 +21,7 @@ const RANK = { 'beaten-softcore': 1, 'beaten-hardcore': 1, completed: 2, mastere
 
 // ctx : { config(), cache(), saveCache(), isSyncing(), library(), changed(id), timeline, completion, sets,
 //         setChoice(group), chooseSet(group, value), autoSwitchSet(), obsClients(), twitchActive(), sourceMode(),
-//         onState(now), onUnlock({ game, set, achievements, complete }) }
+//         chronoSets(group) → ['ra:<idSubset>'], onState(now), onUnlock({ game, set, achievements, complete }) }
 function createLive(ctx) {
   const cfg = () => ctx.config();
   const startedAt = Date.now();
@@ -335,14 +336,45 @@ function createLive(ctx) {
     now[source] = { ...next, since, session, seenAt: Date.now() };
   }
 
-  // Chrono du jeu affiché : running = en jeu ; sinon figé au dernier moment où on l'a vu en jeu
+  // Sets de la run (voir chrono.js) : Steam = le jeu ; RA = jeu principal + subsets cochés dans la fiche.
+  // fallback : temps figé par ratimes d'un jeu fini avant que le chrono le suive
+  function runOf(state) {
+    const cache = ctx.cache();
+    const id = String(state.id);
+    if (id.startsWith('steam:')) {
+      const appid = id.split(':')[1];
+      const g = cache.steam[appid];
+      return { key: id, entries: [g && { ...g, lastUnlockMs: (g.lastUnlock || 0) * 1000 }], fallback: ((cache.steamTimes || {})[appid] || {}).perfect || null };
+    }
+    const group = String(state.group || id);
+    const subsets = ctx.chronoSets ? ctx.chronoSets(group) : [];
+    const ids = [group, ...subsets].map((x) => String(x).split(':')[1]);
+    const entries = ids.map((x) => cache.ra[x] && { ...cache.ra[x], lastUnlockMs: cache.ra[x].lastUnlock || 0 });
+    const t = (cache.raTimes || {})[ids[0]] || {};
+    return { key: group, entries, fallback: subsets.length ? null : t.mastered || t.completed || null };
+  }
+
+  // Chrono du jeu affiché : running = en jeu, jusqu'à la fin de la run (figé sur le temps final) ;
+  // hors jeu, figé au dernier moment où on l'a vu en jeu (ou sur le temps final)
   function clock() {
     const chosen = pick();
     if (chosen && chosen.session) {
-      lastSession = { title: chosen.state.baseTitle || chosen.state.title, ...chosen.session, seenAt: chosen.seenAt };
-      return { title: lastSession.title, base: lastSession.base, startedAt: lastSession.startedAt, running: true };
+      const title = chosen.state.baseTitle || chosen.state.title;
+      const run = runOf(chosen.state);
+      const finals = ctx.cache().chronoFinal || {};
+      const r = clockFor({ title, session: chosen.session, entries: run.entries, stored: finals[run.key] ?? null, fallback: run.fallback });
+      if ((finals[run.key] ?? null) !== r.stored) {
+        const c = ctx.cache();
+        c.chronoFinal = { ...finals };
+        if (r.stored === null) delete c.chronoFinal[run.key];
+        else c.chronoFinal[run.key] = r.stored;
+        ctx.saveCache();
+      }
+      lastSession = { title, ...chosen.session, seenAt: chosen.seenAt, final: r.clock.done ? r.clock : null };
+      return r.clock;
     }
     if (!lastSession) return null;
+    if (lastSession.final) return lastSession.final;
     return { title: lastSession.title, base: lastSession.base + Math.round((lastSession.seenAt - lastSession.startedAt) / 1000), running: false };
   }
 
